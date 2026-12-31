@@ -1,5 +1,41 @@
 # Changelog
 
+## TrajChain 0.2.0
+
+- The penalized estimator solves the constrained problem of Section 5 of
+  the paper directly: the shape function integrates to one and is
+  non-negative. Version 0.1.0 by default minimized the criterion with
+  the first grid value fixed and rescaled the solution, which is a
+  different problem when `lambda > 0`. Estimates for unequally or widely
+  spaced visits therefore differ from version 0.1.0; ratio chaining is
+  unchanged. The argument `constraint` of
+  [`trajchain()`](https://pingbohu43.github.io/TrajChain/reference/trajchain.md)
+  and
+  [`cv_lambda()`](https://pingbohu43.github.io/TrajChain/reference/cv_lambda.md)
+  has been removed.
+- All bandwidths used in cross-validation have the form
+  `h = kappa * sd(A) * n^(-1/6)`, where `sd(A)` is computed from all
+  subjects and `n` is the number of subjects the estimator uses
+  (training subjects, or test subjects for the held-out ratios in
+  [`cv_lambda()`](https://pingbohu43.github.io/TrajChain/reference/cv_lambda.md)).
+  The selected constant and penalty can therefore differ from version
+  0.1.0.
+- [`trajchain()`](https://pingbohu43.github.io/TrajChain/reference/trajchain.md)
+  and
+  [`cv_lambda()`](https://pingbohu43.github.io/TrajChain/reference/cv_lambda.md)
+  gain the argument `kappa`, which sets the constant in the ratio
+  bandwidth `h = kappa * sd(A) * n^(-1/6)`.
+- A numeric `bandwidth` is a fixed bandwidth:
+  [`cv_lambda()`](https://pingbohu43.github.io/TrajChain/reference/cv_lambda.md)
+  uses the same value in every fold and no longer rescales it.
+- The argument `sd_scope` of
+  [`cv_bandwidth()`](https://pingbohu43.github.io/TrajChain/reference/cv_bandwidth.md)
+  has been removed.
+- The result of
+  [`cv_lambda()`](https://pingbohu43.github.io/TrajChain/reference/cv_lambda.md)
+  has a new component `constant`, the value of `kappa` (`NA` for a fixed
+  bandwidth).
+
 ## TrajChain 0.1.0
 
 First release, accompanying Hu, Wu, Zhao and Sun, *Nonparametric
@@ -28,8 +64,5 @@ entry*.
   [`shape_monotone()`](https://pingbohu43.github.io/TrajChain/reference/shape_functions.md)
   and
   [`shape_ushape()`](https://pingbohu43.github.io/TrajChain/reference/shape_functions.md)
-  reproduce the simulation designs of the paper; `simcohort` is a
+  simulate cohort data and compute the true curves; `simcohort` is a
   simulated example data set.
-- Regression tests reproduce the authors’ original research code
-  (estimators, cross-validation, bootstrap and data generators) to
-  numerical precision.

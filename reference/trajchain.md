@@ -38,10 +38,10 @@ trajchain(
   method = c("auto", "chain", "penalized"),
   mu_method = c("baseline", "pooled"),
   bandwidth = "rot",
+  kappa = NULL,
   bandwidth_mu = "rot",
   lambda = "cv",
   threshold = 0.6,
-  constraint = c("anchor", "integral"),
   kernel = "epanechnikov",
   n_grid = 801,
   keep_data = TRUE
@@ -105,7 +105,14 @@ trajchain(
   [`cv_bandwidth()`](https://pingbohu43.github.io/TrajChain/reference/cv_bandwidth.md)
   with its default settings), a `trajchain_cv` object returned by
   [`cv_bandwidth()`](https://pingbohu43.github.io/TrajChain/reference/cv_bandwidth.md)
-  (to control the cross-validation), or a positive number.
+  (to control the cross-validation), or a positive number (a fixed
+  bandwidth). See the section *Tuning parameters*.
+
+- kappa:
+
+  Optional constant \\\kappa\\ in \\h = \kappa\\\hat\sigma_A n^{-1/6}\\,
+  a positive number. It replaces the rule-of-thumb value 1 and cannot be
+  combined with another choice of `bandwidth`.
 
 - bandwidth_mu:
 
@@ -115,7 +122,7 @@ trajchain(
 - lambda:
 
   Penalty \\\lambda\\ of the penalized estimator: `"cv"` (default;
-  five-fold cross-validation over the grid used in the paper, see
+  five-fold cross-validation over the default grid of
   [`cv_lambda()`](https://pingbohu43.github.io/TrajChain/reference/cv_lambda.md)),
   a `trajchain_cv` object returned by
   [`cv_lambda()`](https://pingbohu43.github.io/TrajChain/reference/cv_lambda.md),
@@ -126,13 +133,7 @@ trajchain(
   The constant in \\c^\* = \mathrm{threshold} \times n h\\, where \\h\\
   is the ratio bandwidth on the unit time scale, \\h/(\tau_1 -
   \tau_0)\\: ratio estimates based on fewer than \\c^\*\\ observations
-  receive zero weight in the penalized estimator. The paper uses 0.6.
-
-- constraint:
-
-  How the penalized problem is normalized: `"anchor"` (default; the
-  solution used for the results in the paper) or `"integral"` (quadratic
-  program with the integral and non-negativity constraints).
+  receive zero weight in the penalized estimator.
 
 - kernel:
 
@@ -185,8 +186,12 @@ An object of class `"trajchain"`, a list with components
   a function returning \\\hat f(t)\\ for \\t \in \[\tau_0, \tau_1\]\\
   (`NA` outside);
 
-- `bandwidth`, `lambda`, `threshold`, `method`, `mu_method`,
-  `constraint`, `kernel`:
+- `bandwidth`, `bandwidth_constant`:
+
+  the bandwidths \\h\\ (`ratio`) and \\h'\\ (`mean`), and \\\kappa\\
+  (`NA` for a fixed \\h\\);
+
+- `lambda`, `threshold`, `method`, `mu_method`, `kernel`:
 
   the settings used;
 
@@ -273,14 +278,14 @@ subintervals of length \\\delta = (\tau_1 - \tau_0)/m\\, whose midpoints
   penalty are computed on the unit time scale \\(t - \tau_0)/(\tau_1 -
   \tau_0)\\, so that `lambda` is dimensionless and comparable across
   studies. Ratios whose kernel window contains no observed pair are
-  undefined and are dropped. With `constraint = "anchor"` (the authors'
-  implementation) the quadratic form is minimized with \\g(u_1)\\ fixed
-  and the solution is rescaled to integrate to one; with
-  `constraint = "integral"` it is solved as a quadratic program under
-  the constraints \\\delta \sum_j g(u_j) = 1\\ and \\g(u_j) \ge 0\\, as
-  written in Section 5 of the paper. With equally spaced visits, a grid
+  undefined and are dropped. The minimization is subject to \\\delta
+  \sum_j g(u_j) = 1\\ and \\g(u_j) \ge 0\\, where \\\delta\\ is the grid
+  step. The problem is first solved with the equality constraint only,
+  which amounts to a linear system; if that solution is non-negative it
+  is the optimum, and otherwise the non-negativity constraints are
+  imposed by a quadratic program. With equally spaced visits, a grid
   step equal to the visit gap, `lambda = 0` and `threshold = 0`, the
-  anchored penalized estimator reduces to ratio chaining.
+  penalized estimator reduces to ratio chaining.
 
 In both cases \\\hat f\\ is extended to \\\[\tau_0, \tau_1\]\\ by linear
 interpolation between grid points and linear extrapolation of the first
@@ -293,16 +298,14 @@ With \\\hat f\\ available, \\\mu\_{Z^0}(t)\\ is estimated by
 - `mu_method = "baseline"`: equation (5), \\\hat\mu\_{Z^0}(t) = \sum_i
   K\_{h'}(t - A_i) Y_i(A_i) / \\\hat f(t) \sum_i K\_{h'}(t - A_i)\\\\,
   which uses the baseline measurements only and is valid under
-  (A1)–(A2), i.e. in the presence of birth-cohort effects (used for the
-  ABC-DS analysis);
+  (A1)–(A2), i.e. in the presence of birth-cohort effects;
 
 - `mu_method = "pooled"`: equation (6), the same estimator pooling all
   observed visits. It requires the stronger assumption (A2') that
   dropout is independent of \\(T, Y(\cdot), Z)\\ given \\A\\, and it
   approximates \\\mu\_{Z^0}(t)\\ when the visit gaps are small; in the
   presence of birth-cohort effects and wider gaps it mixes subjects who
-  entered at different ages. It was used in the simulations of the
-  paper, which have no birth-cohort effect.
+  entered at different ages.
 
 Both versions are always computed and stored; `mu_method` only selects
 the one shown by default in
@@ -318,18 +321,33 @@ measurements lie within one bandwidth \\h'\\ of \\\tau_0\\.
 
 ## Tuning parameters
 
-By default the ratio bandwidth is \\h = \hat\sigma_A n^{-1/6}\\ (the
-"small bandwidth" of the paper) and the mean bandwidth is \\h' =
-2.34\\\hat\sigma_A n^{-1/5}\\, where \\\hat\sigma_A\\ is the sample
-standard deviation of the entry ages; these are the bandwidths of the
-authors' simulation and data-analysis code. Use `bandwidth = "cv"` (or
-the output of
-[`cv_bandwidth()`](https://pingbohu43.github.io/TrajChain/reference/cv_bandwidth.md))
-to choose the constant \\\kappa\\ in \\h = \kappa \hat\sigma_A
-n^{-1/6}\\ by five-fold cross-validation, and `lambda = "cv"` (or the
-output of
+The ratio bandwidth is \\h = \kappa \hat\sigma_A n^{-1/6}\\, where
+\\\hat\sigma_A\\ is the sample standard deviation of the entry ages and
+\\n\\ the number of subjects. There are four ways to choose it:
+
+- `bandwidth = "rot"` (default): the rule of thumb, \\\kappa = 1\\;
+
+- `bandwidth = "cv"`, or the output of
+  [`cv_bandwidth()`](https://pingbohu43.github.io/TrajChain/reference/cv_bandwidth.md):
+  \\\kappa\\ chosen by cross-validation;
+
+- `kappa = ` a positive number: your own constant \\\kappa\\;
+
+- `bandwidth = ` a positive number: a fixed bandwidth \\h\\ on the age
+  scale.
+
+For the penalized estimator, `lambda = "cv"` (or the output of
 [`cv_lambda()`](https://pingbohu43.github.io/TrajChain/reference/cv_lambda.md))
-to choose the penalty of the penalized estimator.
+chooses the penalty by cross-validation, given the choice of \\h\\.
+Within each fold the bandwidths keep the same \\\kappa\hat\sigma_A\\ and
+use the number of training or test subjects in place of \\n\\, whereas a
+fixed \\h\\ is used unchanged; see
+[`cv_lambda()`](https://pingbohu43.github.io/TrajChain/reference/cv_lambda.md).
+With `bandwidth = "cv"` and `lambda = "cv"`, \\\kappa\\ is chosen first
+and \\\lambda\\ second.
+
+The bandwidth of the mean estimators is \\h' = 2.34\\\hat\sigma_A
+n^{-1/5}\\ by default (`bandwidth_mu`).
 
 ## References
 
@@ -350,12 +368,12 @@ and
 [`plot_trajectories()`](https://pingbohu43.github.io/TrajChain/reference/plot_trajectories.md)
 for graphics,
 [`simulate_cohort()`](https://pingbohu43.github.io/TrajChain/reference/simulate_cohort.md)
-for data from the simulation designs of the paper.
+to simulate data.
 
 ## Examples
 
 ``` r
-# Equally spaced visits (Section 3): simulated data from the paper's design
+# Equally spaced visits (Section 3)
 sim <- simulate_cohort(n = 1000, shape = "monotone", seed = 2026)
 fit <- trajchain(sim$Y, sim$entry_age, sim$visit_gaps, tau0 = 0, tau1 = 1,
                  mu_method = "pooled")
@@ -389,7 +407,7 @@ sim3 <- simulate_cohort(n = 1000, visit_gaps = "unequal", seed = 7)
 fit3 <- trajchain(sim3$Y, sim3$entry_age, sim3$visit_gaps, tau0 = 0, tau1 = 1,
                   mu_method = "pooled")
 fit3$lambda
-#> [1] 1.467799e-05
+#> [1] 3.162278e-05
 plot(fit3, which = c("shape", "mean"))
 
 # }

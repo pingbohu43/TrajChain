@@ -28,17 +28,13 @@ quantifies the combined **birth-cohort-survivor bias**.
 - Unconditional mean trajectory, birth-cohort-survivor bias and naive
   Nadaraya–Watson curve, with two estimators of the latent mean
   (baseline-only or pooled visits) for different assumptions on dropout.
-- Data-driven tuning: cross-validation for the bandwidth constant and
-  for the penalty.
+- Flexible tuning: rule-of-thumb, cross-validated or user-supplied
+  bandwidths, and cross-validation for the penalty.
 - Subject-level bootstrap standard errors and pointwise confidence
   bands, with optional parallel computation.
-- Graphics for one or several groups, and simulators for the main
-  simulation designs of the paper (random or informative truncation,
-  equally or unequally spaced visits) together with their true curves.
-- Verified against the original research code that produced the results
-  in the paper: the regression tests reproduce its estimators,
-  cross-validation, bootstrap and data generators to numerical
-  precision.
+- Graphics for one or several groups, and a simulator of cohort data
+  with random or informative truncation and equally or unequally spaced
+  visits.
 
 ## Installation
 
@@ -97,6 +93,22 @@ down at older ages because survivors to older ages are a selected group;
 the shape function and the unconditional mean remove this selection, and
 the fourth panel quantifies it.
 
+## Choosing the bandwidth and the penalty
+
+The bandwidth of the ratio estimator is h = \kappa\\\hat\sigma_A
+n^{-1/6}, where \hat\sigma_A is the standard deviation of the entry
+ages:
+
+| Call                               | Bandwidth                           |
+|------------------------------------|-------------------------------------|
+| `trajchain(...)`                   | rule of thumb, \kappa = 1 (default) |
+| `trajchain(..., bandwidth = "cv")` | \kappa chosen by cross-validation   |
+| `trajchain(..., kappa = 1.5)`      | your own \kappa                     |
+| `trajchain(..., bandwidth = 4)`    | fixed h, on the age scale           |
+
+For unequally or widely spaced visits, the penalty \lambda is chosen by
+cross-validation unless you supply a number, as in `lambda = 1e-4`.
+
 ## Main functions
 
 | Function | Purpose |
@@ -107,13 +119,13 @@ the fourth panel quantifies it.
 | [`plot_trajectories()`](https://pingbohu43.github.io/TrajChain/reference/plot_trajectories.md) | Plot one or several fits, with bootstrap bands |
 | [`ratio_estimate()`](https://pingbohu43.github.io/TrajChain/reference/ratio_estimate.md) | Kernel estimator of f(t)/f(t - v) |
 | [`visit_matrix()`](https://pingbohu43.github.io/TrajChain/reference/visit_matrix.md) | Long-format data to a subject-by-visit matrix |
-| [`simulate_cohort()`](https://pingbohu43.github.io/TrajChain/reference/simulate_cohort.md), [`sim_truth()`](https://pingbohu43.github.io/TrajChain/reference/sim_truth.md) | Simulation designs of the paper and their true curves |
+| [`simulate_cohort()`](https://pingbohu43.github.io/TrajChain/reference/simulate_cohort.md), [`sim_truth()`](https://pingbohu43.github.io/TrajChain/reference/sim_truth.md) | Simulated cohort data and their true curves |
 
 See
 [`vignette("TrajChain")`](https://pingbohu43.github.io/TrajChain/articles/TrajChain.md)
 for a worked analysis and
-[`vignette("simulation")`](https://pingbohu43.github.io/TrajChain/articles/simulation.md)
-for the simulation designs, unequally spaced visits and tuning.
+[`vignette("visit-spacing")`](https://pingbohu43.github.io/TrajChain/articles/visit-spacing.md)
+for unequally or widely spaced visits and tuning.
 
 ## Citation
 

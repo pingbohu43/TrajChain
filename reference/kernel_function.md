@@ -2,9 +2,8 @@
 
 Returns one of the kernel functions supported by the package. All
 kernels are symmetric probability densities supported on \\\[-1, 1\]\\,
-as required by the theory in Hu et al. The default, the Epanechnikov
-kernel \\K(x) = (3/4)(1 - x^2) I(\|x\| \le 1)\\, is the kernel used
-throughout the paper.
+as required by the theory in Hu et al. The default is the Epanechnikov
+kernel \\K(x) = (3/4)(1 - x^2) I(\|x\| \le 1)\\.
 
 ## Usage
 

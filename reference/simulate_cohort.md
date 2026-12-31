@@ -1,11 +1,11 @@
 # Simulate longitudinal cohort data with death and delayed entry
 
-Generates data from the simulation designs of Section 6 of Hu et al. on
-the unit age scale \\\[0, 1\]\\. In the underlying population, the
-latent variable \\Z^0\\ is log-normal, the age at death \\T^0\\ given
-\\Z^0 = z\\ is Weibull with shape \\t_1\\ and scale \\t_2 z^{-1/t_1}\\,
-and the marker is \\Y^0(t) = Z^0 f(t) e_t\\ with independent log-normal
-noise \\e_t\\ of mean one. Entry ages \\A^0\\ follow either
+Simulates a cohort with deaths, dropout and delayed entry on the unit
+age scale \\\[0, 1\]\\. In the underlying population, the latent
+variable \\Z^0\\ is log-normal, the age at death \\T^0\\ given \\Z^0 =
+z\\ is Weibull with shape \\t_1\\ and scale \\t_2 z^{-1/t_1}\\, and the
+marker is \\Y^0(t) = Z^0 f(t) e_t\\ with independent log-normal noise
+\\e_t\\ of mean one. Entry ages \\A^0\\ follow either
 
 - random truncation: \\A^0 \sim U(a_1, a_2)\\, independent of \\(Z^0,
   T^0)\\ (no birth-cohort effect), or
@@ -49,11 +49,10 @@ simulate_cohort(
 
 - visit_gaps:
 
-  `"equal"` for the equally spaced design of the paper (\\k = 5\\
-  follow-ups with gap \\v = 1/\lfloor 6 n^{0.16}\rfloor\\), `"unequal"`
-  for the unequally spaced design \\(v_1, \dots, v_5) = (5, 5, 6, 5, 6)
-  \times 0.02\\, or a numeric vector of gaps (its length is the number
-  of follow-up visits \\k\\).
+  `"equal"` for equally spaced visits (\\k = 5\\ follow-ups with gap \\v
+  = 1/\lfloor 6 n^{0.16}\rfloor\\), `"unequal"` for the unequally spaced
+  gaps \\(v_1, \dots, v_5) = (5, 5, 6, 5, 6) \times 0.02\\, or a numeric
+  vector of gaps (its length is the number of follow-up visits \\k\\).
 
 - truncation:
 
@@ -74,7 +73,7 @@ simulate_cohort(
 - dropout_par:
 
   Weibull parameters `c(shape = , scale = )` of \\W\\ (default
-  `c(3, 3)`; the paper uses scale 5 in its small-sample design).
+  `c(3, 3)`; a larger scale gives more follow-up visits).
 
 - frailty_par:
 
@@ -90,8 +89,7 @@ simulate_cohort(
 - pop_size:
 
   Number of individuals drawn from the underlying population before
-  truncation. The default `max(10000, 4 * n)` gives the population size
-  used in the paper for \\n \le 2500\\.
+  truncation. The default is `max(10000, 4 * n)`.
 
 - seed:
 

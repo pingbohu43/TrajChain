@@ -58,7 +58,7 @@ Bandwidths, kernels and cross-validation.
 - [`simulate_cohort()`](https://pingbohu43.github.io/TrajChain/reference/simulate_cohort.md)
   : Simulate longitudinal cohort data with death and delayed entry
 - [`sim_truth()`](https://pingbohu43.github.io/TrajChain/reference/sim_truth.md)
-  : True curves of the simulation designs
+  : True curves for simulated cohorts
 - [`shape_monotone()`](https://pingbohu43.github.io/TrajChain/reference/shape_functions.md)
   [`shape_ushape()`](https://pingbohu43.github.io/TrajChain/reference/shape_functions.md)
-  : Shape functions used in the simulation studies
+  : Example shape functions

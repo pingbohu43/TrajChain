@@ -1,4 +1,4 @@
-# True curves of the simulation designs
+# True curves for simulated cohorts
 
 Computes, by numerical integration over the log-normal latent variable,
 the true shape function, \\\mu\_{Z^0}(t) = E(Z^0 \mid A^0 = t, T^0 \ge

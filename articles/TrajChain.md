@@ -31,11 +31,10 @@ three things:
 
 ## Model and estimands
 
-Let \tau_0 be the starting age of the trajectory (age 30 in the ABC-DS
-application of the paper); the target population consists of individuals
-alive at \tau_0. For such an individual let Y^0(t) be the marker at age
-t, T^0 the age at death and Z^0\>0 an unobserved latent variable. The
-model is
+Let \tau_0 be the starting age of the trajectory (for example, age 30);
+the target population consists of individuals alive at \tau_0. For such
+an individual let Y^0(t) be the marker at age t, T^0 the age at death
+and Z^0\>0 an unobserved latent variable. The model is
 
 E\\Y^0(t) \mid Z^0, T^0 = s\\ = Z^0 f(t), \qquad \tau_0 \le t \le s,
 
@@ -135,8 +134,7 @@ head(YA, 4)
 ```
 
 Visits are scheduled every 16 months, so the grid step is v = 16/12
-years. We study ages 30 to 59.33, i.e. m = 22 grid points, as in the
-paper’s analysis.
+years. We study ages 30 to 59.33, i.e. m = 22 grid points.
 
 ## Fitting the model
 
@@ -161,12 +159,11 @@ fitA
 #>  59.33 0.05049 1.8157 0.5123 0.9301
 ```
 
-The defaults follow the paper: ratio bandwidth h = \hat\sigma_A
-n^{-1/6}, mean bandwidth h' = 2.34\\\hat\sigma_A n^{-1/5}, Epanechnikov
-kernel, and the baseline-measurement estimator of \mu\_{Z^0}(t), which
-remains valid in the presence of birth-cohort effects. Because
-`simcohort` is simulated, we can add the true curves (dashed) to the
-plot:
+The defaults are the ratio bandwidth h = \hat\sigma_A n^{-1/6}, the mean
+bandwidth h' = 2.34\\\hat\sigma_A n^{-1/5}, the Epanechnikov kernel, and
+the baseline-measurement estimator of \mu\_{Z^0}(t), which remains valid
+in the presence of birth-cohort effects. Because `simcohort` is
+simulated, we can add the true curves (dashed) to the plot:
 
 ``` r
 
@@ -210,46 +207,57 @@ predict(fitA, c(35, 45, 55), type = "mean")
 
 ## Bandwidth: rule of thumb and cross-validation
 
-The constant \kappa in h = \kappa\\\hat\sigma_A n^{-1/6} can be chosen
-by five-fold cross-validation with
-[`cv_bandwidth()`](https://pingbohu43.github.io/TrajChain/reference/cv_bandwidth.md).
-Its criterion compares, in held-out subjects, consecutive measurements
-with the ratio predicted from the training subjects. With small samples,
-averaging over several random partitions (`n_repeats`) reduces partition
-noise.
+The ratio bandwidth is h = \kappa\\\hat\sigma_A n^{-1/6}, where
+\hat\sigma_A is the standard deviation of the entry ages and n the
+number of subjects. There are four ways to choose it:
+
+| Argument | Bandwidth |
+|----|----|
+| `bandwidth = "rot"` (default) | rule of thumb, \kappa = 1 |
+| `bandwidth = "cv"`, or the result of [`cv_bandwidth()`](https://pingbohu43.github.io/TrajChain/reference/cv_bandwidth.md) | \kappa chosen by cross-validation |
+| `kappa = 1.5` | your own constant \kappa |
+| `bandwidth = 4` | fixed bandwidth h, here 4 years |
+
+[`cv_bandwidth()`](https://pingbohu43.github.io/TrajChain/reference/cv_bandwidth.md)
+chooses \kappa by five-fold cross-validation. Its criterion compares, in
+held-out subjects, consecutive measurements with the ratio predicted
+from the training subjects. In each fold, \hat\sigma_A is still computed
+from all subjects, and n is replaced by the number of training subjects.
+With small samples, averaging over several random partitions
+(`n_repeats`) reduces partition noise.
 
 ``` r
 
 cvA <- cv_bandwidth(YA, AA, visit_gaps = 16 / 12, tau0 = 30, m = 22, n_repeats = 5)
 cvA
 #> <TrajChain cross-validation: bandwidth constant>
-#>   5-fold CV over subjects, 5 partition(s), fold-specific training-fold scale
+#>   5-fold CV over subjects, 5 partition(s)
 #>   selected constant 3, i.e. h = 3 * sd(A) * n^(-1/6) = 8.497
 #> 
 #>  constant     cv bandwidth n_dropped
-#>      0.25 -1.807    0.7081       0.4
-#>      0.50 -1.814    1.4162       0.0
-#>      0.75 -1.817    2.1243       0.0
-#>      1.00 -1.818    2.8324       0.0
-#>      1.25 -1.818    3.5405       0.0
-#>      1.50 -1.817    4.2486       0.0
-#>      2.00 -1.817    5.6647       0.0
-#>      3.00 -1.818    8.4971       0.0
-#>      4.00 -1.818   11.3295       0.0
+#>      0.25 -1.808    0.7081         0
+#>      0.50 -1.814    1.4162         0
+#>      0.75 -1.817    2.1243         0
+#>      1.00 -1.818    2.8324         0
+#>      1.25 -1.818    3.5405         0
+#>      1.50 -1.817    4.2486         0
+#>      2.00 -1.817    5.6647         0
+#>      3.00 -1.818    8.4971         0
+#>      4.00 -1.818   11.3295         0
 plot(cvA)
 ```
 
 ![](TrajChain_files/figure-html/cv-1.png)
 
 Here the criterion is very flat for \kappa \ge 1: the data hardly
-discriminate between these bandwidths. A useful practice, as in the
-paper, is to report the rule-of-thumb fit (\kappa = 1) and check the
-sensitivity of the conclusions to \kappa:
+discriminate between these bandwidths. A useful practice is to report
+the rule-of-thumb fit (\kappa = 1) and check the sensitivity of the
+conclusions to \kappa:
 
 ``` r
 
 fits_kappa <- lapply(c(0.75, 1, 1.5, cvA$constant), function(k) {
-  trajchain(YA, AA, 16 / 12, tau0 = 30, m = 22, bandwidth = k * bw_rot(AA))
+  trajchain(YA, AA, 16 / 12, tau0 = 30, m = 22, kappa = k)
 })
 names(fits_kappa) <- paste("kappa =", c(0.75, 1, 1.5, cvA$constant))
 plot_trajectories(fits_kappa, which = c("shape", "mean", "bias"))
@@ -261,8 +269,7 @@ The shape function is stable across bandwidths. The unconditional mean
 and the bias curve are anchored at the starting age through
 \hat\mu\_{Z^0}(\tau_0), which divides the kernel smoother at \tau_0 by
 \hat f(\tau_0), a value extrapolated from the first grid points; they
-are therefore more sensitive to the bandwidth, as observed in the data
-analysis of the paper.
+are therefore more sensitive to the bandwidth.
 
 ## Bootstrap confidence bands
 
@@ -295,7 +302,7 @@ the unconditional mean.
 
 ## Comparing groups
 
-Analyses stratified by a grouping variable (sex in the paper) are run
+Analyses stratified by a grouping variable, such as sex, are run
 separately and displayed together with
 [`plot_trajectories()`](https://pingbohu43.github.io/TrajChain/reference/plot_trajectories.md):
 
@@ -321,13 +328,12 @@ Both estimators of \mu\_{Z^0}(t) are computed in every fit:
   baseline measurements only. It is valid under assumptions (A1)–(A2),
   which allow the entry age, death and dropout to depend on the latent
   variable, and therefore allows birth-cohort effects. This is the
-  default and was used for the ABC-DS analysis.
+  default.
 - `mu_method = "pooled"` (equation 6) pools all observed visits. It
   requires dropout to be independent of (T, Y, Z) given the entry age
   (assumption A2’) and approximates \mu\_{Z^0}(t) when the visit gaps
   are small; with birth-cohort effects and wider gaps it mixes subjects
-  who entered at different ages. It was used in the simulation studies
-  of the paper, where there is no birth-cohort effect.
+  who entered at different ages.
 
 ``` r
 
@@ -345,7 +351,7 @@ plot(fitA, which = c("mean", "bias"), mu_method = "pooled")
 
 - **Scheduled visit times.** Visit l of subject i is placed at A_i +
   v_1 + \dots + v_l, the scheduled time. Small deviations of the actual
-  visit dates are ignored, as in the paper.
+  visit dates are ignored.
 - **Monotone dropout.** The method assumes that a subject is observed at
   visits 0, 1, \dots, C and not afterwards. If a visit is missing but a
   later one is observed,
@@ -367,7 +373,7 @@ plot(fitA, which = c("mean", "bias"), mu_method = "pooled")
   [`trajchain()`](https://pingbohu43.github.io/TrajChain/reference/trajchain.md)
   then uses the penalized estimator and chooses the penalty by
   cross-validation. See
-  [`vignette("simulation", package = "TrajChain")`](https://pingbohu43.github.io/TrajChain/articles/simulation.md).
+  [`vignette("visit-spacing", package = "TrajChain")`](https://pingbohu43.github.io/TrajChain/articles/visit-spacing.md).
 
 ## Reference
 

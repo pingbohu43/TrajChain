@@ -11,17 +11,19 @@ out-of-sample version of this loss, \$\$CV(\kappa) =
 \int\_{\tau_0 + v}^{\tau_1} \left\[ Y_i(u - v)\\\hat r^{(-j)}(u, u -
 v)\\^2 - 2 Y_i(u)\\ \hat r^{(-j)}(u, u - v) \right\] dN_i^{(v)}(u),\$\$
 where \\\hat r^{(-j)}\\ is the ratio estimator computed without fold
-\\j\\, with bandwidth \\\kappa\\\hat\sigma\_{A} n\_{-j}^{-1/6}\\, the
-sum over \\v\\ runs over the distinct visit gaps (a single term for
-equally spaced visits), and the integral is a sum over the observed
-visits of the test subjects whose preceding visit lies \\v\\ earlier.
-The criterion involves only the ratio estimators and is therefore free
-of the penalty \\\lambda\\ of the penalized estimator. Test points at
-which the training ratio is undefined (possible for very small
-constants) are dropped; their number is reported in the `n_dropped`
-column of `table`. A flat criterion means that the data hardly
-discriminate between bandwidths; it is then advisable to check the
-sensitivity of the conclusions to \\\kappa\\.
+\\j\\, with bandwidth \\\kappa\\\hat\sigma_A n\_{-j}^{-1/6}\\
+(\\\hat\sigma_A\\ is the standard deviation of the entry ages of all
+subjects and \\n\_{-j}\\ the number of training subjects), the sum over
+\\v\\ runs over the distinct visit gaps (a single term for equally
+spaced visits), and the integral is a sum over the observed visits of
+the test subjects whose preceding visit lies \\v\\ earlier. The
+criterion involves only the ratio estimators and is therefore free of
+the penalty \\\lambda\\ of the penalized estimator. Test points at which
+the training ratio is undefined (possible for very small constants) are
+dropped; their number is reported in the `n_dropped` column of `table`.
+A flat criterion means that the data hardly discriminate between
+bandwidths; it is then advisable to check the sensitivity of the
+conclusions to \\\kappa\\.
 
 ## Usage
 
@@ -38,7 +40,6 @@ cv_bandwidth(
   n_folds = 5,
   n_repeats = 1,
   seed = 1,
-  sd_scope = c("fold", "full"),
   kernel = "epanechnikov"
 )
 ```
@@ -83,8 +84,7 @@ cv_bandwidth(
 
 - candidates:
 
-  Candidate values of the constant \\\kappa\\. The default is the set
-  used in the paper.
+  Candidate values of the constant \\\kappa\\.
 
 - n_folds:
 
@@ -103,12 +103,6 @@ cv_bandwidth(
   number stream. The caller's random number stream is left unchanged
   when a seed is supplied.
 
-- sd_scope:
-
-  Scale \\\hat\sigma_A\\ used in the training-fold bandwidth: the
-  standard deviation of the training subjects' entry ages (`"fold"`,
-  default) or of all subjects (`"full"`).
-
 - kernel:
 
   Kernel; see
@@ -126,8 +120,7 @@ with components
 - `bandwidth`:
 
   the corresponding full-data bandwidth \\\hat\kappa\\\hat\sigma_A
-  n^{-1/6}\\, ready to be passed to
-  [`trajchain()`](https://pingbohu43.github.io/TrajChain/reference/trajchain.md);
+  n^{-1/6}\\;
 
 - `table`:
 
@@ -143,6 +136,17 @@ with components
 - `n_test`, `settings`:
 
   average number of test points per partition, and the settings used.
+
+## Using the result
+
+Pass the whole object to
+[`trajchain()`](https://pingbohu43.github.io/TrajChain/reference/trajchain.md)
+or
+[`cv_lambda()`](https://pingbohu43.github.io/TrajChain/reference/cv_lambda.md),
+as in `bandwidth = cvb`. The selected constant \\\hat\kappa\\ is then
+also used to compute the fold bandwidths when \\\lambda\\ is
+cross-validated. The number `cvb$bandwidth` is treated as a fixed
+bandwidth instead, i.e. the same value is used in every fold.
 
 ## References
 
@@ -164,7 +168,7 @@ sim <- simulate_cohort(n = 600, seed = 3)
 cvb <- cv_bandwidth(sim$Y, sim$entry_age, sim$visit_gaps, tau0 = 0, tau1 = 1)
 cvb
 #> <TrajChain cross-validation: bandwidth constant>
-#>   5-fold CV over subjects, 1 partition(s), fold-specific training-fold scale
+#>   5-fold CV over subjects, 1 partition(s)
 #>   selected constant 1, i.e. h = 1 * sd(A) * n^(-1/6) = 0.1237
 #> 
 #>  constant     cv bandwidth n_dropped

@@ -40,14 +40,16 @@ s\\ = Z^0 f(t)\\ for \\t \le s\\.
     or
     [`plot_trajectories()`](https://pingbohu43.github.io/TrajChain/reference/plot_trajectories.md).
 
+[simcohort](https://pingbohu43.github.io/TrajChain/reference/simcohort.md)
+is a simulated example data set on the age scale, and
 [`simulate_cohort()`](https://pingbohu43.github.io/TrajChain/reference/simulate_cohort.md)
 and
 [`sim_truth()`](https://pingbohu43.github.io/TrajChain/reference/sim_truth.md)
-reproduce the simulation designs of the paper, and
-[simcohort](https://pingbohu43.github.io/TrajChain/reference/simcohort.md)
-is a simulated example data set on the age scale. See
+simulate data and compute the true curves. See
 [`vignette("TrajChain")`](https://pingbohu43.github.io/TrajChain/articles/TrajChain.md)
-for a worked analysis.
+for a worked analysis and
+[`vignette("visit-spacing")`](https://pingbohu43.github.io/TrajChain/articles/visit-spacing.md)
+for unequally or widely spaced visits and tuning.
 
 ## References
 
@@ -68,3 +70,7 @@ Useful links:
 ## Author
 
 **Maintainer**: Pingbo Hu <pingbo.hu@gmail.com> \[copyright holder\]
+
+Authors:
+
+- Pingbo Hu <pingbo.hu@gmail.com> \[copyright holder\]

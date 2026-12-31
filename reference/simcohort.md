@@ -6,11 +6,10 @@ baseline visit and up to two follow-up visits scheduled every 16 months,
 and are lost to follow-up through death or dropout. The data were
 generated with
 [`simulate_cohort()`](https://pingbohu43.github.io/TrajChain/reference/simulate_cohort.md)
-under the informative-truncation design of the paper (so that both
-survivor and birth-cohort selection are present), with the unit age
-scale mapped to ages 30 to 59.33, i.e. a grid of \\m = 22\\ points with
-step 16 months, as in the data analysis of the paper. The marker in
-group A follows the monotone shape function
+with informative truncation (so that both survivor and birth-cohort
+selection are present), with the unit age scale mapped to ages 30 to
+59.33, i.e. a grid of \\m = 22\\ points with step 16 months. The marker
+in group A follows the monotone shape function
 [`shape_monotone()`](https://pingbohu43.github.io/TrajChain/reference/shape_functions.md)
 and in group B the U-shaped function
 [`shape_ushape()`](https://pingbohu43.github.io/TrajChain/reference/shape_functions.md),

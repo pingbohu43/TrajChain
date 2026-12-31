@@ -2,7 +2,7 @@
 
 Computes \\h = c\\\hat\sigma_A\\ n^{\alpha}\\, where \\\hat\sigma_A\\ is
 the sample standard deviation of the entry ages and \\n\\ is the number
-of subjects. This is the form of all bandwidths used in the paper.
+of subjects.
 
 ## Usage
 
@@ -41,8 +41,7 @@ A single positive number, on the same scale as `entry_age`.
 
 [`trajchain()`](https://pingbohu43.github.io/TrajChain/reference/trajchain.md)
 uses, by default, the ratio bandwidth \\h = \hat\sigma_A n^{-1/6}\\ and
-the mean-trajectory bandwidth \\h' = 2.34\\\hat\sigma_A n^{-1/5}\\, as
-in the authors' simulation and data-analysis code.
+the mean-trajectory bandwidth \\h' = 2.34\\\hat\sigma_A n^{-1/5}\\.
 
 ## References
 

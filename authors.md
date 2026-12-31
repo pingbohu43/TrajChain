@@ -21,13 +21,13 @@ Manuscript under revision at Biometrika.
     }
 
 Hu, P. (2026). TrajChain: Nonparametric Marker Trajectories Under Death
-and Delayed Entry. R package version 0.1.0.
+and Delayed Entry. R package version 0.2.0.
 https://github.com/pingbohu43/TrajChain
 
     @Manual{,
       title = {{TrajChain}: Nonparametric Marker Trajectories Under Death and Delayed Entry},
       author = {Pingbo Hu},
       year = {2026},
-      note = {R package version 0.1.0},
+      note = {R package version 0.2.0},
       url = {https://github.com/pingbohu43/TrajChain},
     }

@@ -1,7 +1,7 @@
-# Shape functions used in the simulation studies
+# Example shape functions
 
-The two shape functions of Section 6 of Hu et al., both probability
-densities on \\\[0, 1\]\\:
+Two shape functions for simulated data, both probability densities on
+\\\[0, 1\]\\:
 
 - `shape_monotone()`: the monotonically increasing function \\f(t) =
   8/\\11 + 11\exp(5 - 10t)\\ + 7/11\\;
