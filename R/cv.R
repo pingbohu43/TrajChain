@@ -14,7 +14,9 @@
 #'   CV(kappa) = (1/F) sum_j (1/n_j) sum_{i in I_j} sum_v int [ Y_i(u - v) r_(-j)(u, u - v)^2
 #'   - 2 Y_i(u) r_(-j)(u, u - v) ] dN_i^(v)(u),}
 #' where \eqn{\hat r^{(-j)}} is the ratio estimator computed without fold
-#' \eqn{j}, with bandwidth \eqn{\kappa\,\hat\sigma_{A} n_{-j}^{-1/6}}, the sum
+#' \eqn{j}, with bandwidth \eqn{\kappa\,\hat\sigma_A n_{-j}^{-1/6}}
+#' (\eqn{\hat\sigma_A} is the standard deviation of the entry ages of all
+#' subjects and \eqn{n_{-j}} the number of training subjects), the sum
 #' over \eqn{v} runs over the distinct visit gaps (a single term for equally
 #' spaced visits), and the integral is a sum over the observed visits of the
 #' test subjects whose preceding visit lies \eqn{v} earlier. The criterion
@@ -26,8 +28,7 @@
 #' advisable to check the sensitivity of the conclusions to \eqn{\kappa}.
 #'
 #' @inheritParams trajchain
-#' @param candidates Candidate values of the constant \eqn{\kappa}. The default
-#'   is the set used in the paper.
+#' @param candidates Candidate values of the constant \eqn{\kappa}.
 #' @param n_folds Number of folds \eqn{F}.
 #' @param n_repeats Number of independent random partitions into folds; the
 #'   criterion is averaged over partitions (seeds `seed`, `seed + 1`, ...). Use
@@ -36,17 +37,13 @@
 #' @param seed Seed for the random partition, or `NULL` to use the current
 #'   random number stream. The caller's random number stream is left unchanged
 #'   when a seed is supplied.
-#' @param sd_scope Scale \eqn{\hat\sigma_A} used in the training-fold
-#'   bandwidth: the standard deviation of the training subjects' entry ages
-#'   (`"fold"`, default) or of all subjects (`"full"`).
 #'
 #' @return An object of class `"trajchain_cv"` (with `type = "bandwidth"`), a
 #'   list with components
 #'   \describe{
 #'     \item{`constant`}{the selected constant \eqn{\hat\kappa};}
 #'     \item{`bandwidth`}{the corresponding full-data bandwidth
-#'       \eqn{\hat\kappa\,\hat\sigma_A n^{-1/6}}, ready to be passed to
-#'       [trajchain()];}
+#'       \eqn{\hat\kappa\,\hat\sigma_A n^{-1/6}};}
 #'     \item{`table`}{data frame with each candidate, its criterion, its
 #'       full-data bandwidth and the average number of test points dropped
 #'       because the training ratio was undefined;}
@@ -55,6 +52,13 @@
 #'     \item{`n_test`, `settings`}{average number of test points per partition,
 #'       and the settings used.}
 #'   }
+#'
+#' @section Using the result:
+#' Pass the whole object to [trajchain()] or [cv_lambda()], as in
+#' `bandwidth = cvb`. The selected constant \eqn{\hat\kappa} is then also used to
+#' compute the fold bandwidths when \eqn{\lambda} is cross-validated. The number
+#' `cvb$bandwidth` is treated as a fixed bandwidth instead, i.e. the same value
+#' is used in every fold.
 #'
 #' @template ref
 #' @seealso [trajchain()], which accepts the result as its `bandwidth` argument;
@@ -74,22 +78,19 @@ cv_bandwidth <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
                          grid_step = NULL,
                          candidates = c(0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4),
                          n_folds = 5, n_repeats = 1, seed = 1,
-                         sd_scope = c("fold", "full"), kernel = "epanechnikov") {
-  sd_scope <- match.arg(sd_scope)
+                         kernel = "epanechnikov") {
   kern <- kernel_function(kernel)
   design <- .prepare_design(Y, entry_age, visit_gaps, tau0, tau1 = tau1, m = m,
                             grid_step = grid_step)
   out <- .cv_bandwidth_core(design, kern = kern, candidates = candidates,
-                            n_folds = n_folds, n_repeats = n_repeats, seed = seed,
-                            sd_scope = sd_scope)
+                            n_folds = n_folds, n_repeats = n_repeats, seed = seed)
   out$call <- match.call()
   out
 }
 
 .cv_bandwidth_core <- function(design, kern,
                                candidates = c(0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4),
-                               n_folds = 5L, n_repeats = 1L, seed = 1L,
-                               sd_scope = "fold") {
+                               n_folds = 5L, n_repeats = 1L, seed = 1L) {
   if (!is.numeric(candidates) || !length(candidates) || any(!is.finite(candidates)) ||
       any(candidates <= 0)) {
     .stopf("`candidates` must be positive numbers.")
@@ -100,7 +101,8 @@ cv_bandwidth <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
   n <- design$n
   if (n < n_folds) .stopf("Cross-validation needs at least `n_folds` = %d subjects.", n_folds)
   A <- design$entry_age
-  sd_full <- stats::sd(A)
+  h_unit_const <- bw_rot(A, -1 / 6)   # full-sample bandwidth for kappa = 1
+  sd_A <- stats::sd(A)
   tau <- design$tau
   m <- design$m
   tol <- 1e-8
@@ -121,8 +123,7 @@ cv_bandwidth <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
     for (j in seq_len(n_folds)) {
       test <- fold_id == j
       n_j <- sum(test)
-      n_mj <- n - n_j
-      scale_j <- if (sd_scope == "fold") stats::sd(A[!test]) else sd_full
+      h_unit <- .fold_bandwidth(n - n_j, sd_A, h = NA_real_, constant = 1)   # kappa = 1
       parts <- list()
       for (key in names(design$pairs)) {
         pg <- design$pairs[[key]]
@@ -136,7 +137,7 @@ cv_bandwidth <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
       }
       if (!length(parts)) next
       for (ci in seq_len(nc)) {
-        h_u <- candidates[ci] * scale_j * n_mj^(-1 / 6) / tau
+        h_u <- candidates[ci] * h_unit / tau
         tot <- 0
         bad <- 0
         any_ok <- FALSE
@@ -165,7 +166,6 @@ cv_bandwidth <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
     .stopf("The cross-validation criterion could not be computed for any candidate constant.")
   }
   best <- which.min(cv)
-  h_unit_const <- bw_rot(A, -1 / 6)
   structure(list(
     type = "bandwidth",
     constant = candidates[best],
@@ -178,8 +178,7 @@ cv_bandwidth <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
     cv_by_repeat = cv_rep,
     cv_folds = folds_first,
     n_test = mean(n_test),
-    settings = list(n_folds = n_folds, n_repeats = n_repeats, seed = seed,
-                    sd_scope = sd_scope)
+    settings = list(n_folds = n_folds, n_repeats = n_repeats, seed = seed)
   ), class = "trajchain_cv")
 }
 
@@ -196,20 +195,36 @@ cv_bandwidth <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
 #' measures how well the training fit reproduces the ratios seen in held-out
 #' subjects. Here \eqn{w_v(t) = n_v(t) I\{n_v(t) \ge c^*\}}, \eqn{n_v(t)} is the
 #' number of training observations with preceding gap \eqn{v} within one
-#' bandwidth of \eqn{t}, and the integral is approximated by a Riemann sum with
+#' (training) bandwidth of \eqn{t}, and the integral is approximated by a Riemann sum with
 #' step `dt` on the unit time scale. The criterion is averaged over folds and
 #' minimized over `lambda_grid`.
 #'
+#' @section Bandwidths within folds:
+#' Every bandwidth has the form \eqn{\kappa\,\hat\sigma_A} times the number of
+#' subjects that the estimator uses to the power \eqn{-1/6}, where
+#' \eqn{\hat\sigma_A} is always the standard deviation of the entry ages of all
+#' subjects. With the constant \eqn{\kappa} (1 for the rule of thumb, the selected value for
+#' cross-validation, or `kappa`),
+#' * \eqn{\hat f^{(-j)}}, the counts \eqn{n_v(t)} and \eqn{c^*} use
+#'   \eqn{h_{-j} = \kappa\,\hat\sigma_A\, n_{-j}^{-1/6}}, where \eqn{n_{-j}} is the
+#'   number of training subjects, and \eqn{c^* = } `threshold` \eqn{\times\, n_{-j} h_{-j}}
+#'   (with \eqn{h_{-j}} on the unit time scale);
+#' * \eqn{\hat r_{(j)}} uses
+#'   \eqn{h_{(j)} = \kappa\,\hat\sigma_A\, n_j^{-1/6}}, where \eqn{n_j} is the number
+#'   of test subjects.
+#'
+#' If `bandwidth` is a number, that value is used everywhere. The final fit in
+#' [trajchain()] uses the bandwidth computed from all subjects.
+#'
 #' @inheritParams trajchain
 #' @inheritParams cv_bandwidth
-#' @param bandwidth Ratio bandwidth \eqn{h} on the age scale: `"rot"`, `"cv"`,
-#'   the result of [cv_bandwidth()], or a positive number. Within each training
-#'   fold it is rescaled by the ratio of the training-fold to the full-sample
-#'   standard deviation of the entry ages.
+#' @param bandwidth Ratio bandwidth \eqn{h}: `"rot"` (\eqn{\kappa = 1}), `"cv"`
+#'   or the result of [cv_bandwidth()] (\eqn{\kappa} chosen by
+#'   cross-validation), or a positive number on the age scale, which is then used
+#'   in every fold.
 #' @param lambda_grid Candidate values of \eqn{\lambda}. A value whose fit fails
-#'   in any training fold gets an infinite criterion. The default is the
-#'   logarithmic grid of 25 values from \eqn{10^{-6}} to \eqn{10^{-2}} used in
-#'   the paper.
+#'   in any training fold gets an infinite criterion. The default is a
+#'   logarithmic grid of 25 values from \eqn{10^{-6}} to \eqn{10^{-2}}.
 #' @param dt Step of the Riemann sum on the unit time scale
 #'   \eqn{(t - \tau_0)/(\tau_1 - \tau_0)}; the default is \eqn{1/(4m)}.
 #' @param seed Seed for the random partition into folds, or `NULL` to use the
@@ -218,7 +233,9 @@ cv_bandwidth <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
 #' @return An object of class `"trajchain_cv"` (with `type = "lambda"`), a list
 #'   with components `lambda` (the selected value), `lambda_grid`, `cv` (the
 #'   criterion averaged over folds; `Inf` where the fit failed), `scores` (the
-#'   criterion for every value and fold), `bandwidth` and `settings`.
+#'   criterion for every value and fold), `bandwidth` (the bandwidth computed from
+#'   all subjects, or the fixed value), `constant` (\eqn{\kappa}, `NA` for a fixed
+#'   bandwidth) and `settings`.
 #'
 #' @template ref
 #' @seealso [trajchain()], which accepts the result as its `lambda` argument.
@@ -235,28 +252,27 @@ cv_bandwidth <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
 #'
 #' @export
 cv_lambda <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
-                      grid_step = NULL, bandwidth = "rot",
+                      grid_step = NULL, bandwidth = "rot", kappa = NULL,
                       lambda_grid = exp(seq(log(1e-6), log(1e-2), length.out = 25)),
                       threshold = 0.6, n_folds = 5, seed = 1, dt = NULL,
-                      constraint = c("anchor", "integral"),
                       kernel = "epanechnikov") {
-  constraint <- match.arg(constraint)
   kern <- kernel_function(kernel)
   design <- .prepare_design(Y, entry_age, visit_gaps, tau0, tau1 = tau1, m = m,
                             grid_step = grid_step)
   if (design$m < 3L) .stopf("The penalized estimator needs at least three grid points (m >= 3).")
-  bw <- .resolve_ratio_bandwidth(bandwidth, design, kern)
-  out <- .cv_lambda_core(design, h = bw$h, lambda_grid = lambda_grid,
+  bw <- .resolve_ratio_bandwidth(bandwidth, design, kern, kappa = kappa)
+  out <- .cv_lambda_core(design, h = bw$h, constant = bw$constant, lambda_grid = lambda_grid,
                          threshold = threshold, n_folds = n_folds, seed = seed,
-                         dt = dt, constraint = constraint, kern = kern)
+                         dt = dt, kern = kern)
   out$call <- match.call()
   out
 }
 
-.cv_lambda_core <- function(design, h, kern,
+# `h` is the full-sample bandwidth and `constant` its kappa; `constant` is NA when
+# the user fixed `h`, which is then used unchanged in every fold.
+.cv_lambda_core <- function(design, h, constant, kern,
                             lambda_grid = exp(seq(log(1e-6), log(1e-2), length.out = 25)),
-                            threshold = 0.6, n_folds = 5L, seed = 1L, dt = NULL,
-                            constraint = "anchor") {
+                            threshold = 0.6, n_folds = 5L, seed = 1L, dt = NULL) {
   if (!is.numeric(lambda_grid) || !length(lambda_grid) || any(!is.finite(lambda_grid)) ||
       any(lambda_grid < 0)) {
     .stopf("`lambda_grid` must contain non-negative numbers.")
@@ -269,8 +285,7 @@ cv_lambda <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
   dt <- .check_number(dt, "dt", positive = TRUE)
   n <- design$n
   if (n < n_folds) .stopf("Cross-validation needs at least `n_folds` = %d subjects.", n_folds)
-  A <- design$entry_age
-  sd_full <- stats::sd(A)
+  sd_A <- stats::sd(design$entry_age)
   tau <- design$tau
 
   if (!is.null(seed)) {
@@ -285,14 +300,15 @@ cv_lambda <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
     train_rows <- which(fold_id != fk)
     train <- .subset_design(design, train_rows)
     test <- .subset_design(design, test_rows)
-    h_u <- (h * stats::sd(A[train_rows]) / sd_full) / tau
-    sys <- tryCatch(.penalized_system(train, h_u, threshold, kern),
+    h_train <- .fold_bandwidth(length(train_rows), sd_A, h, constant) / tau
+    h_test <- .fold_bandwidth(length(test_rows), sd_A, h, constant) / tau
+    sys <- tryCatch(.penalized_system(train, h_train, threshold, kern),
                     error = function(e) NULL)
     if (is.null(sys)) {
       scores[, fk] <- Inf
       next
     }
-    cstar <- threshold * train$n * h_u
+    cstar <- threshold * train$n * h_train
     terms <- list()
     for (key in names(train$pairs)) {
       v_ch <- train$pairs[[key]]$gap * (1 / m)
@@ -300,13 +316,13 @@ cv_lambda <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
       tg <- seq(v_ch, 1, by = dt)
       if (length(tg) < 2L) next
       pte <- test$pairs[[key]]
-      S <- .ksum(tg, pte$u, cbind(pte$ycur, pte$ylag), h_u, kern)
+      S <- .ksum(tg, pte$u, cbind(pte$ycur, pte$ylag), h_test, kern)
       r_te <- ifelse(is.finite(S[, 2L]) & abs(S[, 2L]) > 0, S[, 1L] / S[, 2L], NA_real_)
-      n_t <- .count_window(tg, train$pairs[[key]]$u, h_u)
+      n_t <- .count_window(tg, train$pairs[[key]]$u, h_train)
       terms[[key]] <- list(tg = tg, lag = tg - v_ch, r = r_te, w = n_t * (n_t >= cstar))
     }
     for (li in seq_along(lambda_grid)) {
-      phi <- tryCatch(.penalized_solve(sys, m, lambda_grid[li], constraint)$phi,
+      phi <- tryCatch(.penalized_solve(sys, m, lambda_grid[li])$phi,
                       error = function(e) NULL)
       if (is.null(phi)) {
         scores[li, fk] <- Inf
@@ -337,7 +353,7 @@ cv_lambda <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
     cv = cv,
     scores = scores,
     bandwidth = h,
-    settings = list(n_folds = n_folds, seed = seed, dt = dt, threshold = threshold,
-                    constraint = constraint)
+    constant = constant,
+    settings = list(n_folds = n_folds, seed = seed, dt = dt, threshold = threshold)
   ), class = "trajchain_cv")
 }

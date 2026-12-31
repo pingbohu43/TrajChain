@@ -16,7 +16,6 @@ cv_bandwidth(
   n_folds = 5,
   n_repeats = 1,
   seed = 1,
-  sd_scope = c("fold", "full"),
   kernel = "epanechnikov"
 )
 }
@@ -46,8 +45,7 @@ greatest common divisor of \code{visit_gaps} (the visit gap itself when visits
 are equally spaced). Use a value \eqn{v/q} to refine the grid for widely
 spaced visits (Section 5 of the paper).}
 
-\item{candidates}{Candidate values of the constant \eqn{\kappa}. The default
-is the set used in the paper.}
+\item{candidates}{Candidate values of the constant \eqn{\kappa}.}
 
 \item{n_folds}{Number of folds \eqn{F}.}
 
@@ -60,10 +58,6 @@ noticeable noise.}
 random number stream. The caller's random number stream is left unchanged
 when a seed is supplied.}
 
-\item{sd_scope}{Scale \eqn{\hat\sigma_A} used in the training-fold
-bandwidth: the standard deviation of the training subjects' entry ages
-(\code{"fold"}, default) or of all subjects (\code{"full"}).}
-
 \item{kernel}{Kernel; see \code{\link[=kernel_function]{kernel_function()}}.}
 }
 \value{
@@ -72,8 +66,7 @@ list with components
 \describe{
 \item{\code{constant}}{the selected constant \eqn{\hat\kappa};}
 \item{\code{bandwidth}}{the corresponding full-data bandwidth
-\eqn{\hat\kappa\,\hat\sigma_A n^{-1/6}}, ready to be passed to
-\code{\link[=trajchain]{trajchain()}};}
+\eqn{\hat\kappa\,\hat\sigma_A n^{-1/6}};}
 \item{\code{table}}{data frame with each candidate, its criterion, its
 full-data bandwidth and the average number of test points dropped
 because the training ratio was undefined;}
@@ -98,7 +91,9 @@ of this loss,
   CV(kappa) = (1/F) sum_j (1/n_j) sum_{i in I_j} sum_v int [ Y_i(u - v) r_(-j)(u, u - v)^2
   - 2 Y_i(u) r_(-j)(u, u - v) ] dN_i^(v)(u),}
 where \eqn{\hat r^{(-j)}} is the ratio estimator computed without fold
-\eqn{j}, with bandwidth \eqn{\kappa\,\hat\sigma_{A} n_{-j}^{-1/6}}, the sum
+\eqn{j}, with bandwidth \eqn{\kappa\,\hat\sigma_A n_{-j}^{-1/6}}
+(\eqn{\hat\sigma_A} is the standard deviation of the entry ages of all
+subjects and \eqn{n_{-j}} the number of training subjects), the sum
 over \eqn{v} runs over the distinct visit gaps (a single term for equally
 spaced visits), and the integral is a sum over the observed visits of the
 test subjects whose preceding visit lies \eqn{v} earlier. The criterion
@@ -109,6 +104,15 @@ number is reported in the \code{n_dropped} column of \code{table}. A flat criter
 means that the data hardly discriminate between bandwidths; it is then
 advisable to check the sensitivity of the conclusions to \eqn{\kappa}.
 }
+\section{Using the result}{
+
+Pass the whole object to \code{\link[=trajchain]{trajchain()}} or \code{\link[=cv_lambda]{cv_lambda()}}, as in
+\code{bandwidth = cvb}. The selected constant \eqn{\hat\kappa} is then also used to
+compute the fold bandwidths when \eqn{\lambda} is cross-validated. The number
+\code{cvb$bandwidth} is treated as a fixed bandwidth instead, i.e. the same value
+is used in every fold.
+}
+
 \examples{
 sim <- simulate_cohort(n = 600, seed = 3)
 cvb <- cv_bandwidth(sim$Y, sim$entry_age, sim$visit_gaps, tau0 = 0, tau1 = 1)

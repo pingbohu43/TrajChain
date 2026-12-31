@@ -58,7 +58,7 @@ is more than one group or a \code{truth} curve.}
 
 \item{mfrow}{Panel layout \code{c(rows, columns)}; defaults to a single row.}
 
-\item{...}{Further graphical arguments passed to \code{\link[graphics:plot.default]{graphics::plot()}}.}
+\item{...}{Further graphical arguments passed to \code{\link[graphics:plot]{graphics::plot()}}.}
 }
 \value{
 \code{NULL}, invisibly. Called for its side effect.

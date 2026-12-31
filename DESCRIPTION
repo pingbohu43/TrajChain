@@ -1,7 +1,7 @@
 Package: TrajChain
 Type: Package
 Title: Nonparametric Marker Trajectories Under Death and Delayed Entry
-Version: 0.1.0
+Version: 0.2.0
 Authors@R:
     person("Pingbo", "Hu", , "pingbo.hu@gmail.com", role = c("aut", "cre", "cph"))
 Description: Estimates population-level biomarker trajectories from
@@ -18,8 +18,8 @@ Description: Estimates population-level biomarker trajectories from
     estimates the unconditional mean trajectory and the composite
     birth-cohort-survivor bias, selects the bandwidth and the penalty by
     cross-validation, provides subject-level bootstrap standard errors and
-    confidence bands, and simulates data from the designs studied in the
-    accompanying paper by Hu, Wu, Zhao and Sun.
+    confidence bands, and simulates cohort data. The methods are described in
+    the accompanying paper by Hu, Wu, Zhao and Sun.
 License: GPL (>= 3)
 URL: https://github.com/pingbohu43/TrajChain,
     https://pingbohu43.github.io/TrajChain/
@@ -44,4 +44,4 @@ Encoding: UTF-8
 Language: en-US
 LazyData: true
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.1
+Config/roxygen2/version: 8.1.2

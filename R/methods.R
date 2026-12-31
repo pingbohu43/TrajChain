@@ -15,8 +15,8 @@
   if (identical(x$method, "chain")) {
     "ratio chaining (Section 3)"
   } else {
-    sprintf("penalized ratio matching (Section 5), lambda = %s, constraint = \"%s\"",
-            .format_num(x$lambda, 3), x$constraint)
+    sprintf("penalized ratio matching (Section 5), lambda = %s",
+            .format_num(x$lambda, 3))
   }
 }
 
@@ -288,16 +288,16 @@ as.data.frame.trajchain_boot <- function(x, ...) {
 print.trajchain_cv <- function(x, digits = 4, ...) {
   if (identical(x$type, "bandwidth")) {
     cat("<TrajChain cross-validation: bandwidth constant>\n")
-    cat(sprintf("  %d-fold CV over subjects, %d partition(s), %s training-fold scale\n",
-                x$settings$n_folds, x$settings$n_repeats,
-                if (x$settings$sd_scope == "fold") "fold-specific" else "full-sample"))
+    cat(sprintf("  %d-fold CV over subjects, %d partition(s)\n",
+                x$settings$n_folds, x$settings$n_repeats))
     cat(sprintf("  selected constant %s, i.e. h = %s * sd(A) * n^(-1/6) = %s\n\n",
                 .format_num(x$constant), .format_num(x$constant), .format_num(x$bandwidth)))
     print(x$table, digits = digits, row.names = FALSE)
   } else {
     cat("<TrajChain cross-validation: penalty lambda>\n")
-    cat(sprintf("  %d-fold CV over subjects, %d candidate values, ratio bandwidth h = %s\n",
-                x$settings$n_folds, length(x$lambda_grid), .format_num(x$bandwidth)))
+    cat(sprintf("  %d-fold CV over subjects, %d candidate values, ratio bandwidth h = %s (%s)\n",
+                x$settings$n_folds, length(x$lambda_grid), .format_num(x$bandwidth),
+                if (is.na(x$constant)) "fixed" else paste("kappa =", .format_num(x$constant))))
     cat(sprintf("  selected lambda = %s\n\n", .format_num(x$lambda)))
     print(data.frame(lambda = x$lambda_grid, cv = x$cv), digits = digits, row.names = FALSE)
   }

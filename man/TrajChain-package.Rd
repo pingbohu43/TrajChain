@@ -37,9 +37,10 @@ and the birth-cohort-survivor bias.
 \code{\link[=plot.trajchain_boot]{plot.trajchain_boot()}} or \code{\link[=plot_trajectories]{plot_trajectories()}}.
 }
 
-\code{\link[=simulate_cohort]{simulate_cohort()}} and \code{\link[=sim_truth]{sim_truth()}} reproduce the simulation designs of the
-paper, and \link{simcohort} is a simulated example data set on the age scale.
-See \code{vignette("TrajChain")} for a worked analysis.
+\link{simcohort} is a simulated example data set on the age scale, and
+\code{\link[=simulate_cohort]{simulate_cohort()}} and \code{\link[=sim_truth]{sim_truth()}} simulate data and compute the true
+curves. See \code{vignette("TrajChain")} for a worked analysis and
+\code{vignette("visit-spacing")} for unequally or widely spaced visits and tuning.
 }
 
 \references{
@@ -58,6 +59,11 @@ Useful links:
 }
 \author{
 \strong{Maintainer}: Pingbo Hu \email{pingbo.hu@gmail.com} [copyright holder]
+
+Authors:
+\itemize{
+  \item Pingbo Hu \email{pingbo.hu@gmail.com} [copyright holder]
+}
 
 }
 \keyword{internal}
