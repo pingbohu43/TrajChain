@@ -2,9 +2,8 @@
 #'
 #' Returns one of the kernel functions supported by the package. All kernels
 #' are symmetric probability densities supported on \eqn{[-1, 1]}, as required
-#' by the theory in Hu et al. The default, the Epanechnikov kernel
-#' \eqn{K(x) = (3/4)(1 - x^2) I(|x| \le 1)}{K(x) = 0.75 (1 - x^2) I(|x| <= 1)},
-#' is the kernel used throughout the paper.
+#' by the theory in Hu et al. The default is the Epanechnikov kernel
+#' \eqn{K(x) = (3/4)(1 - x^2) I(|x| \le 1)}{K(x) = 0.75 (1 - x^2) I(|x| <= 1)}.
 #'
 #' @param kernel Either the name of a kernel (`"epanechnikov"`, `"biweight"`,
 #'   `"triweight"`, `"triangular"` or `"uniform"`), or a user-supplied

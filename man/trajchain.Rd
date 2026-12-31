@@ -15,10 +15,10 @@ trajchain(
   method = c("auto", "chain", "penalized"),
   mu_method = c("baseline", "pooled"),
   bandwidth = "rot",
+  kappa = NULL,
   bandwidth_mu = "rot",
   lambda = "cv",
   threshold = 0.6,
-  constraint = c("anchor", "integral"),
   kernel = "epanechnikov",
   n_grid = 801,
   keep_data = TRUE
@@ -62,25 +62,25 @@ otherwise.}
 \code{"rot"} (default, \eqn{\hat\sigma_A n^{-1/6}}), \code{"cv"} (constant chosen
 by \code{\link[=cv_bandwidth]{cv_bandwidth()}} with its default settings), a \code{trajchain_cv} object
 returned by \code{\link[=cv_bandwidth]{cv_bandwidth()}} (to control the cross-validation), or a
-positive number.}
+positive number (a fixed bandwidth). See the section \emph{Tuning parameters}.}
+
+\item{kappa}{Optional constant \eqn{\kappa} in
+\eqn{h = \kappa\,\hat\sigma_A n^{-1/6}}, a positive number. It replaces the
+rule-of-thumb value 1 and cannot be combined with another choice of
+\code{bandwidth}.}
 
 \item{bandwidth_mu}{Bandwidth \eqn{h'} of the mean estimators: \code{"rot"}
 (default, \eqn{2.34\,\hat\sigma_A n^{-1/5}}) or a positive number.}
 
 \item{lambda}{Penalty \eqn{\lambda} of the penalized estimator: \code{"cv"}
-(default; five-fold cross-validation over the grid used in the paper, see
+(default; five-fold cross-validation over the default grid of
 \code{\link[=cv_lambda]{cv_lambda()}}), a \code{trajchain_cv} object returned by \code{\link[=cv_lambda]{cv_lambda()}}, or a
 non-negative number. Ignored by the chain estimator.}
 
 \item{threshold}{The constant in \eqn{c^* = \mathrm{threshold} \times n h},
 where \eqn{h} is the ratio bandwidth on the unit time scale,
 \eqn{h/(\tau_1 - \tau_0)}: ratio estimates based on fewer than \eqn{c^*}
-observations receive zero weight in the penalized estimator. The paper
-uses 0.6.}
-
-\item{constraint}{How the penalized problem is normalized: \code{"anchor"}
-(default; the solution used for the results in the paper) or \code{"integral"}
-(quadratic program with the integral and non-negativity constraints).}
+observations receive zero weight in the penalized estimator.}
 
 \item{kernel}{Kernel; see \code{\link[=kernel_function]{kernel_function()}}.}
 
@@ -108,8 +108,10 @@ observations \code{n}, whether it was kept, and its weight);}
 \item{\code{mu0}}{\eqn{\hat\mu_{Z^0}(\tau_0)} for both estimators;}
 \item{\code{shape_fun}}{a function returning \eqn{\hat f(t)} for
 \eqn{t \in [\tau_0, \tau_1]} (\code{NA} outside);}
-\item{\code{bandwidth}, \code{lambda}, \code{threshold}, \code{method}, \code{mu_method},
-\code{constraint}, \code{kernel}}{the settings used;}
+\item{\code{bandwidth}, \code{bandwidth_constant}}{the bandwidths \eqn{h} (\code{ratio})
+and \eqn{h'} (\code{mean}), and \eqn{\kappa} (\code{NA} for a fixed \eqn{h});}
+\item{\code{lambda}, \code{threshold}, \code{method}, \code{mu_method}, \code{kernel}}{the
+settings used;}
 \item{\code{design}}{a summary of the design (interval, grid, visit gaps,
 numbers of subjects and measurements);}
 \item{\code{cv}}{the cross-validation objects, when \code{"cv"} was requested;}
@@ -209,14 +211,14 @@ where \eqn{\hat w_{jj'} = n_{jj'} I(n_{jj'} \ge c^*) / \sum n I(n \ge c^*)},
 the penalty are computed on the unit time scale
 \eqn{(t - \tau_0)/(\tau_1 - \tau_0)}, so that \code{lambda} is dimensionless and
 comparable across studies. Ratios whose kernel window contains no observed
-pair are undefined and are dropped. With \code{constraint = "anchor"} (the
-authors' implementation) the quadratic form is minimized with \eqn{g(u_1)}
-fixed and the solution is rescaled to integrate to one; with
-\code{constraint = "integral"} it is solved as a quadratic program under the
-constraints \eqn{\delta \sum_j g(u_j) = 1} and \eqn{g(u_j) \ge 0}, as written
-in Section 5 of the paper. With equally spaced visits, a grid step equal
-to the visit gap, \code{lambda = 0} and \code{threshold = 0}, the anchored penalized
-estimator reduces to ratio chaining.
+pair are undefined and are dropped. The
+minimization is subject to \eqn{\delta \sum_j g(u_j) = 1} and
+\eqn{g(u_j) \ge 0}, where \eqn{\delta} is the grid step. The problem is
+first solved with the equality constraint only, which amounts to a linear
+system; if that solution is non-negative it is the optimum, and otherwise
+the non-negativity constraints are imposed by a quadratic program. With
+equally spaced visits, a grid step equal to the visit gap, \code{lambda = 0} and
+\code{threshold = 0}, the penalized estimator reduces to ratio chaining.
 }
 
 In both cases \eqn{\hat f} is extended to \eqn{[\tau_0, \tau_1]} by linear
@@ -231,14 +233,13 @@ With \eqn{\hat f} available, \eqn{\mu_{Z^0}(t)} is estimated by
 \item \code{mu_method = "baseline"}: equation (5),
 \eqn{\hat\mu_{Z^0}(t) = \sum_i K_{h'}(t - A_i) Y_i(A_i) / \{\hat f(t) \sum_i K_{h'}(t - A_i)\}},
 which uses the baseline measurements only and is valid under (A1)--(A2),
-i.e. in the presence of birth-cohort effects (used for the ABC-DS analysis);
+i.e. in the presence of birth-cohort effects;
 \item \code{mu_method = "pooled"}: equation (6), the same estimator pooling all
 observed visits. It requires the stronger assumption (A2') that dropout is
 independent of \eqn{(T, Y(\cdot), Z)} given \eqn{A}, and it approximates
 \eqn{\mu_{Z^0}(t)} when the visit gaps are small; in the presence of
 birth-cohort effects and wider gaps it mixes subjects who entered at
-different ages. It was used in the simulations of the paper, which have no
-birth-cohort effect.
+different ages.
 }
 
 Both versions are always computed and stored; \code{mu_method} only selects the
@@ -253,19 +254,31 @@ measurements lie within one bandwidth \eqn{h'} of \eqn{\tau_0}.
 
 \section{Tuning parameters}{
 
-By default the ratio bandwidth is \eqn{h = \hat\sigma_A n^{-1/6}} (the
-"small bandwidth" of the paper) and the mean bandwidth is
-\eqn{h' = 2.34\,\hat\sigma_A n^{-1/5}}, where \eqn{\hat\sigma_A} is the sample
-standard deviation of the entry ages; these are the bandwidths of the
-authors' simulation and data-analysis code. Use \code{bandwidth = "cv"} (or the
-output of \code{\link[=cv_bandwidth]{cv_bandwidth()}}) to choose the constant \eqn{\kappa} in
-\eqn{h = \kappa \hat\sigma_A n^{-1/6}} by five-fold cross-validation, and
-\code{lambda = "cv"} (or the output of \code{\link[=cv_lambda]{cv_lambda()}}) to choose the penalty of
-the penalized estimator.
+The ratio bandwidth is \eqn{h = \kappa \hat\sigma_A n^{-1/6}}, where
+\eqn{\hat\sigma_A} is the sample standard deviation of the entry ages and
+\eqn{n} the number of subjects. There are four ways to choose it:
+\itemize{
+\item \code{bandwidth = "rot"} (default): the rule of thumb, \eqn{\kappa = 1};
+\item \code{bandwidth = "cv"}, or the output of \code{\link[=cv_bandwidth]{cv_bandwidth()}}: \eqn{\kappa} chosen
+by cross-validation;
+\item \verb{kappa = } a positive number: your own constant \eqn{\kappa};
+\item \verb{bandwidth = } a positive number: a fixed bandwidth \eqn{h} on the age scale.
+}
+
+For the penalized estimator, \code{lambda = "cv"} (or the output of \code{\link[=cv_lambda]{cv_lambda()}})
+chooses the penalty by cross-validation, given the choice of \eqn{h}. Within
+each fold the bandwidths keep the same \eqn{\kappa\hat\sigma_A} and use the
+number of training or test subjects in place of \eqn{n}, whereas a fixed
+\eqn{h} is used unchanged; see
+\code{\link[=cv_lambda]{cv_lambda()}}. With \code{bandwidth = "cv"} and \code{lambda = "cv"}, \eqn{\kappa} is
+chosen first and \eqn{\lambda} second.
+
+The bandwidth of the mean estimators is
+\eqn{h' = 2.34\,\hat\sigma_A n^{-1/5}} by default (\code{bandwidth_mu}).
 }
 
 \examples{
-# Equally spaced visits (Section 3): simulated data from the paper's design
+# Equally spaced visits (Section 3)
 sim <- simulate_cohort(n = 1000, shape = "monotone", seed = 2026)
 fit <- trajchain(sim$Y, sim$entry_age, sim$visit_gaps, tau0 = 0, tau1 = 1,
                  mu_method = "pooled")
@@ -294,6 +307,6 @@ Manuscript under revision at \emph{Biometrika}.
 \seealso{
 \code{\link[=trajchain_boot]{trajchain_boot()}} for bootstrap standard errors and confidence
 bands, \code{\link[=cv_bandwidth]{cv_bandwidth()}} and \code{\link[=cv_lambda]{cv_lambda()}} for tuning, \code{\link[=plot.trajchain]{plot.trajchain()}}
-and \code{\link[=plot_trajectories]{plot_trajectories()}} for graphics, \code{\link[=simulate_cohort]{simulate_cohort()}} for data from
-the simulation designs of the paper.
+and \code{\link[=plot_trajectories]{plot_trajectories()}} for graphics, \code{\link[=simulate_cohort]{simulate_cohort()}} to
+simulate data.
 }

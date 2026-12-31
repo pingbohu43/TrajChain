@@ -2,8 +2,7 @@
 #'
 #' Computes \eqn{h = c\,\hat\sigma_A\, n^{\alpha}}{h = c * sd(A) * n^alpha},
 #' where \eqn{\hat\sigma_A}{sd(A)} is the sample standard deviation of the
-#' entry ages and \eqn{n} is the number of subjects. This is the form of all
-#' bandwidths used in the paper.
+#' entry ages and \eqn{n} is the number of subjects.
 #'
 #' @param entry_age Numeric vector of entry ages \eqn{A_i} (one per subject).
 #'   Non-finite values are ignored.
@@ -21,8 +20,7 @@
 #'
 #' @details [trajchain()] uses, by default, the ratio bandwidth
 #'   \eqn{h = \hat\sigma_A n^{-1/6}}{h = sd(A) n^(-1/6)} and the
-#'   mean-trajectory bandwidth \eqn{h' = 2.34\,\hat\sigma_A n^{-1/5}}{h' = 2.34 sd(A) n^(-1/5)},
-#'   as in the authors' simulation and data-analysis code.
+#'   mean-trajectory bandwidth \eqn{h' = 2.34\,\hat\sigma_A n^{-1/5}}{h' = 2.34 sd(A) n^(-1/5)}.
 #'
 #' @template ref
 #' @seealso [cv_bandwidth()] to choose the constant by cross-validation.
@@ -47,10 +45,20 @@ bw_rot <- function(entry_age, exponent = -1 / 6, constant = 1) {
   constant * (s * n^exponent)
 }
 
-# Resolve the `bandwidth` argument of trajchain() for the ratio estimator.
-# Returns list(h = <age units>, constant = <c or NA>, cv = <cv object or NULL>).
-.resolve_ratio_bandwidth <- function(bandwidth, design, kern, cv_args = list()) {
+# Resolve the `bandwidth` and `kappa` arguments for the ratio estimator.
+# Returns list(h = <age units>, constant = <kappa, or NA for a fixed h>,
+# cv = <cv object or NULL>).
+.resolve_ratio_bandwidth <- function(bandwidth, design, kern, kappa = NULL,
+                                     cv_args = list()) {
   A <- design$entry_age
+  if (!is.null(kappa)) {
+    kappa <- .check_number(kappa, "kappa", positive = TRUE)
+    if (!identical(bandwidth, "rot")) {
+      .stopf(paste0("Supply either `kappa` or `bandwidth`, not both: `kappa` sets ",
+                    "h = kappa * sd(A) * n^(-1/6), while `bandwidth` was given separately."))
+    }
+    return(list(h = kappa * bw_rot(A, -1 / 6), constant = kappa, cv = NULL))
+  }
   if (inherits(bandwidth, "trajchain_cv")) {
     if (!identical(bandwidth$type, "bandwidth")) {
       .stopf("`bandwidth` must be a cross-validation object returned by cv_bandwidth().")
@@ -68,6 +76,15 @@ bw_rot <- function(entry_age, exponent = -1 / 6, constant = 1) {
   }
   h <- .check_number(bandwidth, "bandwidth", positive = TRUE)
   list(h = h, constant = NA_real_, cv = NULL)
+}
+
+# Bandwidth (age units) used in a cross-validation fold for an estimator computed
+# from `n_used` subjects: h = c_h * n_used^(-1/6) with c_h = kappa * sd_A, where
+# `sd_A` is the standard deviation of the entry ages of ALL subjects. The user's
+# fixed `h` is returned when no constant is available (`constant` is NA).
+.fold_bandwidth <- function(n_used, sd_A, h, constant) {
+  if (is.na(constant)) return(h)
+  constant * sd_A * n_used^(-1 / 6)
 }
 
 .resolve_mean_bandwidth <- function(bandwidth_mu, design) {

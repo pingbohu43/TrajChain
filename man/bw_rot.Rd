@@ -27,14 +27,12 @@ A single positive number, on the same scale as \code{entry_age}.
 \description{
 Computes \eqn{h = c\,\hat\sigma_A\, n^{\alpha}}{h = c * sd(A) * n^alpha},
 where \eqn{\hat\sigma_A}{sd(A)} is the sample standard deviation of the
-entry ages and \eqn{n} is the number of subjects. This is the form of all
-bandwidths used in the paper.
+entry ages and \eqn{n} is the number of subjects.
 }
 \details{
 \code{\link[=trajchain]{trajchain()}} uses, by default, the ratio bandwidth
 \eqn{h = \hat\sigma_A n^{-1/6}}{h = sd(A) n^(-1/6)} and the
-mean-trajectory bandwidth \eqn{h' = 2.34\,\hat\sigma_A n^{-1/5}}{h' = 2.34 sd(A) n^(-1/5)},
-as in the authors' simulation and data-analysis code.
+mean-trajectory bandwidth \eqn{h' = 2.34\,\hat\sigma_A n^{-1/5}}{h' = 2.34 sd(A) n^(-1/5)}.
 }
 \examples{
 set.seed(1)

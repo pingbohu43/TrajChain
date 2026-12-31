@@ -1,9 +1,8 @@
-# Regression tests against reference values computed with the authors' original
-# research scripts (see data-raw/regression-fixtures.R). They guarantee that
-# TrajChain reproduces the estimators used for the results in the paper.
-fx <- readRDS(test_path("fixtures", "original-code.rds"))
+# Regression tests against stored reference values, computed with an independent
+# implementation of the estimators. They detect unintended numerical changes.
+fx <- readRDS(test_path("fixtures", "reference-values.rds"))
 
-test_that("Case 1 (equally spaced visits) reproduces compute_fhat()", {
+test_that("equally spaced visits: estimates match the reference values", {
   d <- fx$case1
   fit <- trajchain(d$Y, d$A, d$v, tau0 = 0, tau1 = 1)
   expect_equal(unname(fit$bandwidth), c(d$h1, d$h2), tolerance = 1e-10)
@@ -15,7 +14,7 @@ test_that("Case 1 (equally spaced visits) reproduces compute_fhat()", {
   expect_equal(fit$mu0[["pooled"]], d$EZ0, tolerance = 1e-8)
 })
 
-test_that("bandwidth CV reproduces cv_select_c() of the simulation code", {
+test_that("equally spaced visits: bandwidth CV matches the reference values", {
   d <- fx$case1
   cvb <- cv_bandwidth(d$Y, d$A, d$v, tau0 = 0, tau1 = 1, seed = 99)
   expect_equal(cvb$cv, d$cv, tolerance = 1e-8)
@@ -23,7 +22,7 @@ test_that("bandwidth CV reproduces cv_select_c() of the simulation code", {
   expect_equal(cvb$constant, d$c_opt)
 })
 
-test_that("Case 3 (unequally spaced visits) reproduces optimize_fhat_with_pairs_cvxr()", {
+test_that("unequally spaced visits: estimates match the reference values", {
   d <- fx$case3
   fit <- trajchain(d$Y, d$A, d$gaps, tau0 = 0, tau1 = 1, lambda = d$lambda)
   expect_equal(unname(fit$bandwidth), c(d$h1, d$h2), tolerance = 1e-10)
@@ -34,21 +33,24 @@ test_that("Case 3 (unequally spaced visits) reproduces optimize_fhat_with_pairs_
   expect_equal(fit$curves$mean_pooled[d$idx], d$EY, tolerance = 1e-8)
 })
 
-test_that("penalty CV reproduces cv_select_lambda()", {
+test_that("unequally spaced visits: penalty CV matches the reference values", {
   d <- fx$case3
   cvl <- cv_lambda(d$Y, d$A, d$gaps, tau0 = 0, tau1 = 1, lambda_grid = d$lambda_grid, seed = 5)
   expect_equal(cvl$scores, d$cv_scores, tolerance = 1e-7)
   expect_equal(cvl$lambda, d$best_lambda)
+  cvk <- cv_lambda(d$Y, d$A, d$gaps, tau0 = 0, tau1 = 1, lambda_grid = d$lambda_grid, seed = 5,
+                   kappa = 1.5)
+  expect_equal(cvk$scores, d$cv_scores_kappa1.5, tolerance = 1e-7)
 })
 
-test_that("bandwidth CV with unequal gaps reproduces the Case 3 cv_select_c()", {
+test_that("unequally spaced visits: bandwidth CV matches the reference values", {
   d <- fx$case3
   cvb <- cv_bandwidth(d$Y, d$A, d$gaps, tau0 = 0, tau1 = 1, seed = 77)
   expect_equal(cvb$cv, d$cv_c, tolerance = 1e-8)
   expect_equal(cvb$constant, d$c_opt)
 })
 
-test_that("the data-analysis pipeline is reproduced on the age scale", {
+test_that("estimates on the age scale match the reference values", {
   d <- fx$data_analysis
   fit <- trajchain(d$Y, d$A, visit_gaps = 16 / 12, tau0 = d$tau0, m = d$m)
   expect_equal(unname(fit$bandwidth), c(d$h1, d$h2), tolerance = 1e-10)
@@ -61,16 +63,16 @@ test_that("the data-analysis pipeline is reproduced on the age scale", {
   expect_equal(fit$mu0, d$EZ0, tolerance = 1e-8)
 })
 
-test_that("data-analysis CV with full-sample scale reproduces cv_select_c_data_analysis()", {
+test_that("bandwidth CV on the age scale matches the reference values", {
   d <- fx$data_analysis
   cvb <- cv_bandwidth(d$Y, d$A, 16 / 12, tau0 = d$tau0, m = d$m, seed = 2026,
-                      n_repeats = 2, sd_scope = "full")
+                      n_repeats = 2)
   expect_equal(cvb$cv, d$cv, tolerance = 1e-8)
   expect_equal(cvb$cv_by_repeat, d$cv_by_repeat, tolerance = 1e-8)
   expect_equal(cvb$constant, d$c_opt)
 })
 
-test_that("the bootstrap reproduces bootstrap_fhat_data_analysis()", {
+test_that("the bootstrap matches the reference values", {
   d <- fx$data_analysis
   fit <- trajchain(d$Y, d$A, visit_gaps = 16 / 12, tau0 = d$tau0, m = d$m)
   bt <- trajchain_boot(fit, B = d$boot$B, seed = d$boot$seed)
@@ -84,7 +86,7 @@ test_that("the bootstrap reproduces bootstrap_fhat_data_analysis()", {
   }
 })
 
-test_that("simulate_cohort() reproduces the original data generators", {
+test_that("simulate_cohort() matches the reference data", {
   for (case in c("case1", "case3")) {
     d <- fx[[case]]
     sim <- simulate_cohort(n = d$n, shape = if (case == "case1") "monotone" else "ushape",

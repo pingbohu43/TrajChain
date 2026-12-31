@@ -25,9 +25,9 @@ simulate_cohort(
 (\code{\link[=shape_ushape]{shape_ushape()}}), or a vectorized function that is positive and
 integrates to one on \eqn{[0, 1]}.}
 
-\item{visit_gaps}{\code{"equal"} for the equally spaced design of the paper
+\item{visit_gaps}{\code{"equal"} for equally spaced visits
 (\eqn{k = 5} follow-ups with gap \eqn{v = 1/\lfloor 6 n^{0.16}\rfloor}),
-\code{"unequal"} for the unequally spaced design
+\code{"unequal"} for the unequally spaced gaps
 \eqn{(v_1, \dots, v_5) = (5, 5, 6, 5, 6) \times 0.02}, or a numeric vector
 of gaps (its length is the number of follow-up visits \eqn{k}).}
 
@@ -42,7 +42,7 @@ for informative truncation \code{c(shape = , scale = , shift = )} (default
 death (default \code{c(4.7, 0.85)}).}
 
 \item{dropout_par}{Weibull parameters \code{c(shape = , scale = )} of \eqn{W}
-(default \code{c(3, 3)}; the paper uses scale 5 in its small-sample design).}
+(default \code{c(3, 3)}; a larger scale gives more follow-up visits).}
 
 \item{frailty_par}{Mean and variance \code{c(mean = , var = )} of the log-normal
 latent variable \eqn{Z^0} (default \code{c(1, 0.25)}).}
@@ -52,8 +52,7 @@ fixed at one so that \eqn{E\{Y^0(t) \mid Z^0\} = Z^0 f(t)} (default 0.05;
 use 0 for noise-free data).}
 
 \item{pop_size}{Number of individuals drawn from the underlying population
-before truncation. The default \code{max(10000, 4 * n)} gives the population
-size used in the paper for \eqn{n \le 2500}.}
+before truncation. The default is \code{max(10000, 4 * n)}.}
 
 \item{seed}{Seed, or \code{NULL} to use the current random number stream. The
 caller's random number stream is left unchanged when a seed is supplied.}
@@ -77,7 +76,7 @@ subject, and all simulation parameters.}
 }
 }
 \description{
-Generates data from the simulation designs of Section 6 of Hu et al. on the
+Simulates a cohort with deaths, dropout and delayed entry on the
 unit age scale \eqn{[0, 1]}. In the underlying population, the latent
 variable \eqn{Z^0} is log-normal, the age at death \eqn{T^0} given
 \eqn{Z^0 = z} is Weibull with shape \eqn{t_1} and scale

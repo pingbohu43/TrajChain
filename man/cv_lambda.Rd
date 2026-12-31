@@ -13,12 +13,12 @@ cv_lambda(
   m = NULL,
   grid_step = NULL,
   bandwidth = "rot",
+  kappa = NULL,
   lambda_grid = exp(seq(log(1e-06), log(0.01), length.out = 25)),
   threshold = 0.6,
   n_folds = 5,
   seed = 1,
   dt = NULL,
-  constraint = c("anchor", "integral"),
   kernel = "epanechnikov"
 )
 }
@@ -48,21 +48,24 @@ greatest common divisor of \code{visit_gaps} (the visit gap itself when visits
 are equally spaced). Use a value \eqn{v/q} to refine the grid for widely
 spaced visits (Section 5 of the paper).}
 
-\item{bandwidth}{Ratio bandwidth \eqn{h} on the age scale: \code{"rot"}, \code{"cv"},
-the result of \code{\link[=cv_bandwidth]{cv_bandwidth()}}, or a positive number. Within each training
-fold it is rescaled by the ratio of the training-fold to the full-sample
-standard deviation of the entry ages.}
+\item{bandwidth}{Ratio bandwidth \eqn{h}: \code{"rot"} (\eqn{\kappa = 1}), \code{"cv"}
+or the result of \code{\link[=cv_bandwidth]{cv_bandwidth()}} (\eqn{\kappa} chosen by
+cross-validation), or a positive number on the age scale, which is then used
+in every fold.}
+
+\item{kappa}{Optional constant \eqn{\kappa} in
+\eqn{h = \kappa\,\hat\sigma_A n^{-1/6}}, a positive number. It replaces the
+rule-of-thumb value 1 and cannot be combined with another choice of
+\code{bandwidth}.}
 
 \item{lambda_grid}{Candidate values of \eqn{\lambda}. A value whose fit fails
-in any training fold gets an infinite criterion. The default is the
-logarithmic grid of 25 values from \eqn{10^{-6}} to \eqn{10^{-2}} used in
-the paper.}
+in any training fold gets an infinite criterion. The default is a
+logarithmic grid of 25 values from \eqn{10^{-6}} to \eqn{10^{-2}}.}
 
 \item{threshold}{The constant in \eqn{c^* = \mathrm{threshold} \times n h},
 where \eqn{h} is the ratio bandwidth on the unit time scale,
 \eqn{h/(\tau_1 - \tau_0)}: ratio estimates based on fewer than \eqn{c^*}
-observations receive zero weight in the penalized estimator. The paper
-uses 0.6.}
+observations receive zero weight in the penalized estimator.}
 
 \item{n_folds}{Number of folds \eqn{F}.}
 
@@ -72,17 +75,15 @@ current random number stream.}
 \item{dt}{Step of the Riemann sum on the unit time scale
 \eqn{(t - \tau_0)/(\tau_1 - \tau_0)}; the default is \eqn{1/(4m)}.}
 
-\item{constraint}{How the penalized problem is normalized: \code{"anchor"}
-(default; the solution used for the results in the paper) or \code{"integral"}
-(quadratic program with the integral and non-negativity constraints).}
-
 \item{kernel}{Kernel; see \code{\link[=kernel_function]{kernel_function()}}.}
 }
 \value{
 An object of class \code{"trajchain_cv"} (with \code{type = "lambda"}), a list
 with components \code{lambda} (the selected value), \code{lambda_grid}, \code{cv} (the
 criterion averaged over folds; \code{Inf} where the fit failed), \code{scores} (the
-criterion for every value and fold), \code{bandwidth} and \code{settings}.
+criterion for every value and fold), \code{bandwidth} (the bandwidth computed from
+all subjects, or the fixed value), \code{constant} (\eqn{\kappa}, \code{NA} for a fixed
+bandwidth) and \code{settings}.
 }
 \description{
 Chooses the penalty \eqn{\lambda} of the penalized shape estimator
@@ -96,10 +97,31 @@ estimated on the test subjects; the criterion
 measures how well the training fit reproduces the ratios seen in held-out
 subjects. Here \eqn{w_v(t) = n_v(t) I\{n_v(t) \ge c^*\}}, \eqn{n_v(t)} is the
 number of training observations with preceding gap \eqn{v} within one
-bandwidth of \eqn{t}, and the integral is approximated by a Riemann sum with
+(training) bandwidth of \eqn{t}, and the integral is approximated by a Riemann sum with
 step \code{dt} on the unit time scale. The criterion is averaged over folds and
 minimized over \code{lambda_grid}.
 }
+\section{Bandwidths within folds}{
+
+Every bandwidth has the form \eqn{\kappa\,\hat\sigma_A} times the number of
+subjects that the estimator uses to the power \eqn{-1/6}, where
+\eqn{\hat\sigma_A} is always the standard deviation of the entry ages of all
+subjects. With the constant \eqn{\kappa} (1 for the rule of thumb, the selected value for
+cross-validation, or \code{kappa}),
+\itemize{
+\item \eqn{\hat f^{(-j)}}, the counts \eqn{n_v(t)} and \eqn{c^*} use
+\eqn{h_{-j} = \kappa\,\hat\sigma_A\, n_{-j}^{-1/6}}, where \eqn{n_{-j}} is the
+number of training subjects, and \eqn{c^* = } \code{threshold} \eqn{\times\, n_{-j} h_{-j}}
+(with \eqn{h_{-j}} on the unit time scale);
+\item \eqn{\hat r_{(j)}} uses
+\eqn{h_{(j)} = \kappa\,\hat\sigma_A\, n_j^{-1/6}}, where \eqn{n_j} is the number
+of test subjects.
+}
+
+If \code{bandwidth} is a number, that value is used everywhere. The final fit in
+\code{\link[=trajchain]{trajchain()}} uses the bandwidth computed from all subjects.
+}
+
 \examples{
 \donttest{
 sim <- simulate_cohort(n = 1000, visit_gaps = "unequal", seed = 11)

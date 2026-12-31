@@ -27,10 +27,10 @@ A simulated longitudinal cohort in long format, used in the examples and the
 vignette. Subjects enter the study at different ages, have a baseline visit
 and up to two follow-up visits scheduled every 16 months, and are lost to
 follow-up through death or dropout. The data were generated with
-\code{\link[=simulate_cohort]{simulate_cohort()}} under the informative-truncation design of the paper
+\code{\link[=simulate_cohort]{simulate_cohort()}} with informative truncation
 (so that both survivor and birth-cohort selection are present), with the
 unit age scale mapped to ages 30 to 59.33, i.e. a grid of \eqn{m = 22}
-points with step 16 months, as in the data analysis of the paper. The
+points with step 16 months. The
 marker in group A follows the monotone shape function \code{\link[=shape_monotone]{shape_monotone()}} and
 in group B the U-shaped function \code{\link[=shape_ushape]{shape_ushape()}}, rescaled to the age
 interval. These are simulated data, not observations on real individuals.

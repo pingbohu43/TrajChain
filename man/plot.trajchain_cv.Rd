@@ -11,7 +11,7 @@
 
 \item{n_curves}{Maximum number of individual partitions or folds to draw.}
 
-\item{...}{Further graphical arguments passed to \code{\link[graphics:plot.default]{graphics::plot()}}.}
+\item{...}{Further graphical arguments passed to \code{\link[graphics:plot]{graphics::plot()}}.}
 }
 \value{
 \code{NULL}, invisibly.

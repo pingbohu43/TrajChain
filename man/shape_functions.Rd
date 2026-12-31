@@ -4,7 +4,7 @@
 \alias{shape_functions}
 \alias{shape_monotone}
 \alias{shape_ushape}
-\title{Shape functions used in the simulation studies}
+\title{Example shape functions}
 \usage{
 shape_monotone(t)
 
@@ -17,7 +17,7 @@ shape_ushape(t)
 Numeric vector of \eqn{f(t)}.
 }
 \description{
-The two shape functions of Section 6 of Hu et al., both probability
+Two shape functions for simulated data, both probability
 densities on \eqn{[0, 1]}:
 \itemize{
 \item \code{shape_monotone()}: the monotonically increasing function

@@ -2,7 +2,7 @@
 % Please edit documentation in R/simulate.R
 \name{sim_truth}
 \alias{sim_truth}
-\title{True curves of the simulation designs}
+\title{True curves for simulated cohorts}
 \usage{
 sim_truth(
   t,

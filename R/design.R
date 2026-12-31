@@ -2,9 +2,9 @@
 #
 # Internally every computation is carried out on the unit time scale
 #   s = (t - tau0) / (tau1 - tau0),
-# so that the grid is u_j = (j - 0.5) / m, j = 1, ..., m, exactly as in the
-# simulation code of the paper (where tau0 = 0 and tau1 = 1). Results are
-# mapped back to the original age scale before they are returned.
+# so that the grid is u_j = (j - 0.5) / m, j = 1, ..., m, for any age
+# interval. Results are mapped back to the original age scale before they are
+# returned.
 
 .check_Y <- function(Y) {
   if (is.data.frame(Y)) Y <- as.matrix(Y)

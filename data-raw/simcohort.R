@@ -1,11 +1,10 @@
 # Code that creates the example data set `simcohort` (run from the package root).
 #
-# Two groups of 300 subjects simulated with simulate_cohort() under the
-# informative-truncation design of the paper (birth-cohort effect), with a
+# Two groups of 300 subjects simulated with simulate_cohort() with
+# informative truncation (birth-cohort effect), with a
 # baseline visit and two follow-up visits scheduled 16 months apart. The unit
 # age scale [0, 1] is mapped to ages [30, 30 + 22 * 16 / 12] = [30, 59.33], so
-# that the grid of the analysis has m = 22 points, as in the ABC-DS analysis
-# of the paper. Group A follows the monotone shape function and group B the
+# that the grid of the analysis has m = 22 points. Group A follows the monotone shape function and group B the
 # U-shaped one.
 devtools::load_all()
 

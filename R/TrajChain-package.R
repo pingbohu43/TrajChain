@@ -28,9 +28,10 @@
 #'    ([trajchain_boot()]) and display the results with [plot.trajchain()],
 #'    [plot.trajchain_boot()] or [plot_trajectories()].
 #'
-#' [simulate_cohort()] and [sim_truth()] reproduce the simulation designs of the
-#' paper, and [simcohort] is a simulated example data set on the age scale.
-#' See `vignette("TrajChain")` for a worked analysis.
+#' [simcohort] is a simulated example data set on the age scale, and
+#' [simulate_cohort()] and [sim_truth()] simulate data and compute the true
+#' curves. See `vignette("TrajChain")` for a worked analysis and
+#' `vignette("visit-spacing")` for unequally or widely spaced visits and tuning.
 #'
 #' @template ref
 #' @keywords internal

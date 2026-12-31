@@ -26,9 +26,6 @@ test_that("the penalized estimator recovers an exponential shape without noise",
   u <- fit$grid$t
   target <- exp(beta * u) / mean(exp(beta * u))
   expect_equal(fit$grid$shape, target, tolerance = 1e-4)
-  fit_qp <- trajchain(sim$Y, sim$entry_age, sim$visit_gaps, tau0 = 0, tau1 = 1,
-                      lambda = 1e-10, constraint = "integral")
-  expect_equal(fit_qp$grid$shape, target, tolerance = 1e-4)
 })
 
 test_that("the shape estimate integrates to one (midpoint rule)", {
@@ -36,14 +33,54 @@ test_that("the shape estimate integrates to one (midpoint rule)", {
   fit <- trajchain(sim$Y, sim$entry_age, sim$visit_gaps, 0, 1)
   expect_equal(sum(fit$grid$shape) / fit$design$m, 1)
   sim3 <- simulate_cohort(n = 500, visit_gaps = "unequal", seed = 3)
-  for (cons in c("anchor", "integral")) {
-    fit3 <- trajchain(sim3$Y, sim3$entry_age, sim3$visit_gaps, 0, 1, lambda = 1e-4,
-                      constraint = cons)
-    expect_equal(sum(fit3$grid$shape) / fit3$design$m, 1, label = cons)
+  for (lam in c(1e-6, 1e-4, 1e-2)) {
+    fit3 <- trajchain(sim3$Y, sim3$entry_age, sim3$visit_gaps, 0, 1, lambda = lam)
+    expect_equal(sum(fit3$grid$shape) / fit3$design$m, 1, label = lam)
+    expect_true(all(fit3$grid$shape >= 0))
   }
-  fit_qp <- trajchain(sim3$Y, sim3$entry_age, sim3$visit_gaps, 0, 1, lambda = 1e-4,
-                      constraint = "integral")
-  expect_true(all(fit_qp$grid$shape >= 0))
+})
+
+# Objective of Section 5 and its solution by the full quadratic program
+section5_H <- function(sys, m, lambda) {
+  crossprod(sys$Amat) + lambda * m^3 * crossprod(.second_difference(m))
+}
+section5_qp <- function(H) {
+  m <- ncol(H)
+  quadprog::solve.QP(2 * H / mean(diag(H)), rep(0, m), cbind(1, diag(m)),
+                     c(m, rep(0, m)), meq = 1)$solution
+}
+
+test_that("the penalized estimator solves the constrained problem of Section 5", {
+  sim <- simulate_cohort(n = 500, visit_gaps = "unequal", seed = 3)
+  design <- .prepare_design(sim$Y, sim$entry_age, sim$visit_gaps, 0, tau1 = 1)
+  sys <- .penalized_system(design, bw_rot(sim$entry_age), 0.6, kernel_function("epanechnikov"))
+  for (lam in c(1e-5, 1e-3)) {
+    phi <- .penalized_solve(sys, design$m, lam)$phi
+    expect_true(all(phi > 0))
+    expect_equal(phi, section5_qp(section5_H(sys, design$m, lam)), tolerance = 1e-6)
+  }
+})
+
+test_that("non-negativity is imposed when the equality-constrained solution is negative", {
+  # a steep drop followed by a flat part; a large penalty overshoots below zero
+  m <- 12
+  r <- c(rep(0.05, 5), rep(1, 6))
+  Amat <- matrix(0, m - 1, m)
+  Amat[cbind(1:(m - 1), 1:(m - 1))] <- -r
+  Amat[cbind(1:(m - 1), 2:m)] <- 1
+  sys <- list(Amat = Amat)
+  H <- section5_H(sys, m, 0.1)
+  x <- solve(H, rep(1, m))
+  expect_true(any(x / sum(x) < 0))
+  phi <- .penalized_solve(sys, m, 0.1)$phi
+  expect_true(all(phi >= 0))
+  expect_equal(mean(phi), 1)
+  # optimality conditions: equal gradient where phi > 0, no smaller elsewhere
+  g <- as.numeric(H %*% phi)
+  pos <- phi > 1e-8
+  expect_true(any(!pos))
+  expect_equal(g[pos], rep(mean(g[pos]), sum(pos)), tolerance = 1e-6)
+  expect_true(all(g[!pos] >= mean(g[pos]) - 1e-8))
 })
 
 test_that("results are invariant to the age scale", {
@@ -119,7 +156,7 @@ test_that("kernels other than Epanechnikov can be used", {
   expect_true(all(is.finite(fit$grid$shape)))
 })
 
-test_that("the anchored penalized estimator with lambda = 0 reduces to ratio chaining", {
+test_that("the penalized estimator with lambda = 0 reduces to ratio chaining", {
   # Section 5 of the paper: ratio chaining is the special case q = 1,
   # lambda = 0 and c* = 0 of the penalized estimator
   sim <- simulate_cohort(n = 600, seed = 11)

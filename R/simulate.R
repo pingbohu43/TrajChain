@@ -1,6 +1,6 @@
-#' Shape functions used in the simulation studies
+#' Example shape functions
 #'
-#' The two shape functions of Section 6 of Hu et al., both probability
+#' Two shape functions for simulated data, both probability
 #' densities on \eqn{[0, 1]}:
 #' * `shape_monotone()`: the monotonically increasing function
 #'   \eqn{f(t) = 8/\{11 + 11\exp(5 - 10t)\} + 7/11};
@@ -49,7 +49,7 @@ shape_ushape <- function(t) 4 / 5 + (60 / 37) * (t - 3 / 10)^2
 
 #' Simulate longitudinal cohort data with death and delayed entry
 #'
-#' Generates data from the simulation designs of Section 6 of Hu et al. on the
+#' Simulates a cohort with deaths, dropout and delayed entry on the
 #' unit age scale \eqn{[0, 1]}. In the underlying population, the latent
 #' variable \eqn{Z^0} is log-normal, the age at death \eqn{T^0} given
 #' \eqn{Z^0 = z} is Weibull with shape \eqn{t_1} and scale
@@ -74,9 +74,9 @@ shape_ushape <- function(t) 4 / 5 + (60 / 37) * (t - 3 / 10)^2
 #' @param shape Shape function: `"monotone"` ([shape_monotone()]), `"ushape"`
 #'   ([shape_ushape()]), or a vectorized function that is positive and
 #'   integrates to one on \eqn{[0, 1]}.
-#' @param visit_gaps `"equal"` for the equally spaced design of the paper
+#' @param visit_gaps `"equal"` for equally spaced visits
 #'   (\eqn{k = 5} follow-ups with gap \eqn{v = 1/\lfloor 6 n^{0.16}\rfloor}),
-#'   `"unequal"` for the unequally spaced design
+#'   `"unequal"` for the unequally spaced gaps
 #'   \eqn{(v_1, \dots, v_5) = (5, 5, 6, 5, 6) \times 0.02}, or a numeric vector
 #'   of gaps (its length is the number of follow-up visits \eqn{k}).
 #' @param truncation `"random"` or `"informative"`.
@@ -87,15 +87,14 @@ shape_ushape <- function(t) 4 / 5 + (60 / 37) * (t - 3 / 10)^2
 #' @param death_par Weibull parameters `c(shape = , scale = )` of the age at
 #'   death (default `c(4.7, 0.85)`).
 #' @param dropout_par Weibull parameters `c(shape = , scale = )` of \eqn{W}
-#'   (default `c(3, 3)`; the paper uses scale 5 in its small-sample design).
+#'   (default `c(3, 3)`; a larger scale gives more follow-up visits).
 #' @param frailty_par Mean and variance `c(mean = , var = )` of the log-normal
 #'   latent variable \eqn{Z^0} (default `c(1, 0.25)`).
 #' @param noise_var Variance of the log-normal noise \eqn{e_t}, whose mean is
 #'   fixed at one so that \eqn{E\{Y^0(t) \mid Z^0\} = Z^0 f(t)} (default 0.05;
 #'   use 0 for noise-free data).
 #' @param pop_size Number of individuals drawn from the underlying population
-#'   before truncation. The default `max(10000, 4 * n)` gives the population
-#'   size used in the paper for \eqn{n \le 2500}.
+#'   before truncation. The default is `max(10000, 4 * n)`.
 #' @param seed Seed, or `NULL` to use the current random number stream. The
 #'   caller's random number stream is left unchanged when a seed is supplied.
 #'
@@ -249,7 +248,7 @@ simulate_cohort <- function(n = 1000, shape = "monotone", visit_gaps = "equal",
   ), class = "trajchain_sim")
 }
 
-#' True curves of the simulation designs
+#' True curves for simulated cohorts
 #'
 #' Computes, by numerical integration over the log-normal latent variable, the
 #' true shape function, \eqn{\mu_{Z^0}(t) = E(Z^0 \mid A^0 = t, T^0 \ge t)}{mu(t) = E(Z0 | A0 = t, T0 >= t)},

@@ -81,14 +81,14 @@
 #'   the penalty are computed on the unit time scale
 #'   \eqn{(t - \tau_0)/(\tau_1 - \tau_0)}, so that `lambda` is dimensionless and
 #'   comparable across studies. Ratios whose kernel window contains no observed
-#'   pair are undefined and are dropped. With `constraint = "anchor"` (the
-#'   authors' implementation) the quadratic form is minimized with \eqn{g(u_1)}
-#'   fixed and the solution is rescaled to integrate to one; with
-#'   `constraint = "integral"` it is solved as a quadratic program under the
-#'   constraints \eqn{\delta \sum_j g(u_j) = 1} and \eqn{g(u_j) \ge 0}, as written
-#'   in Section 5 of the paper. With equally spaced visits, a grid step equal
-#'   to the visit gap, `lambda = 0` and `threshold = 0`, the anchored penalized
-#'   estimator reduces to ratio chaining.
+#'   pair are undefined and are dropped. The
+#'   minimization is subject to \eqn{\delta \sum_j g(u_j) = 1} and
+#'   \eqn{g(u_j) \ge 0}, where \eqn{\delta} is the grid step. The problem is
+#'   first solved with the equality constraint only, which amounts to a linear
+#'   system; if that solution is non-negative it is the optimum, and otherwise
+#'   the non-negativity constraints are imposed by a quadratic program. With
+#'   equally spaced visits, a grid step equal to the visit gap, `lambda = 0` and
+#'   `threshold = 0`, the penalized estimator reduces to ratio chaining.
 #'
 #' In both cases \eqn{\hat f} is extended to \eqn{[\tau_0, \tau_1]} by linear
 #' interpolation between grid points and linear extrapolation of the first and
@@ -99,14 +99,13 @@
 #' * `mu_method = "baseline"`: equation (5),
 #'   \eqn{\hat\mu_{Z^0}(t) = \sum_i K_{h'}(t - A_i) Y_i(A_i) / \{\hat f(t) \sum_i K_{h'}(t - A_i)\}},
 #'   which uses the baseline measurements only and is valid under (A1)--(A2),
-#'   i.e. in the presence of birth-cohort effects (used for the ABC-DS analysis);
+#'   i.e. in the presence of birth-cohort effects;
 #' * `mu_method = "pooled"`: equation (6), the same estimator pooling all
 #'   observed visits. It requires the stronger assumption (A2') that dropout is
 #'   independent of \eqn{(T, Y(\cdot), Z)} given \eqn{A}, and it approximates
 #'   \eqn{\mu_{Z^0}(t)} when the visit gaps are small; in the presence of
 #'   birth-cohort effects and wider gaps it mixes subjects who entered at
-#'   different ages. It was used in the simulations of the paper, which have no
-#'   birth-cohort effect.
+#'   different ages.
 #'
 #' Both versions are always computed and stored; `mu_method` only selects the
 #' one shown by default in `print()`, `summary()` and `plot()`. The unconditional
@@ -118,15 +117,25 @@
 #' measurements lie within one bandwidth \eqn{h'} of \eqn{\tau_0}.
 #'
 #' @section Tuning parameters:
-#' By default the ratio bandwidth is \eqn{h = \hat\sigma_A n^{-1/6}} (the
-#' "small bandwidth" of the paper) and the mean bandwidth is
-#' \eqn{h' = 2.34\,\hat\sigma_A n^{-1/5}}, where \eqn{\hat\sigma_A} is the sample
-#' standard deviation of the entry ages; these are the bandwidths of the
-#' authors' simulation and data-analysis code. Use `bandwidth = "cv"` (or the
-#' output of [cv_bandwidth()]) to choose the constant \eqn{\kappa} in
-#' \eqn{h = \kappa \hat\sigma_A n^{-1/6}} by five-fold cross-validation, and
-#' `lambda = "cv"` (or the output of [cv_lambda()]) to choose the penalty of
-#' the penalized estimator.
+#' The ratio bandwidth is \eqn{h = \kappa \hat\sigma_A n^{-1/6}}, where
+#' \eqn{\hat\sigma_A} is the sample standard deviation of the entry ages and
+#' \eqn{n} the number of subjects. There are four ways to choose it:
+#' * `bandwidth = "rot"` (default): the rule of thumb, \eqn{\kappa = 1};
+#' * `bandwidth = "cv"`, or the output of [cv_bandwidth()]: \eqn{\kappa} chosen
+#'   by cross-validation;
+#' * `kappa = ` a positive number: your own constant \eqn{\kappa};
+#' * `bandwidth = ` a positive number: a fixed bandwidth \eqn{h} on the age scale.
+#'
+#' For the penalized estimator, `lambda = "cv"` (or the output of [cv_lambda()])
+#' chooses the penalty by cross-validation, given the choice of \eqn{h}. Within
+#' each fold the bandwidths keep the same \eqn{\kappa\hat\sigma_A} and use the
+#' number of training or test subjects in place of \eqn{n}, whereas a fixed
+#' \eqn{h} is used unchanged; see
+#' [cv_lambda()]. With `bandwidth = "cv"` and `lambda = "cv"`, \eqn{\kappa} is
+#' chosen first and \eqn{\lambda} second.
+#'
+#' The bandwidth of the mean estimators is
+#' \eqn{h' = 2.34\,\hat\sigma_A n^{-1/5}} by default (`bandwidth_mu`).
 #'
 #' @inheritParams ratio_estimate
 #' @param visit_gaps Scheduled time between consecutive visits, on the same
@@ -152,21 +161,21 @@
 #'   `"rot"` (default, \eqn{\hat\sigma_A n^{-1/6}}), `"cv"` (constant chosen
 #'   by [cv_bandwidth()] with its default settings), a `trajchain_cv` object
 #'   returned by [cv_bandwidth()] (to control the cross-validation), or a
-#'   positive number.
+#'   positive number (a fixed bandwidth). See the section *Tuning parameters*.
+#' @param kappa Optional constant \eqn{\kappa} in
+#'   \eqn{h = \kappa\,\hat\sigma_A n^{-1/6}}, a positive number. It replaces the
+#'   rule-of-thumb value 1 and cannot be combined with another choice of
+#'   `bandwidth`.
 #' @param bandwidth_mu Bandwidth \eqn{h'} of the mean estimators: `"rot"`
 #'   (default, \eqn{2.34\,\hat\sigma_A n^{-1/5}}) or a positive number.
 #' @param lambda Penalty \eqn{\lambda} of the penalized estimator: `"cv"`
-#'   (default; five-fold cross-validation over the grid used in the paper, see
+#'   (default; five-fold cross-validation over the default grid of
 #'   [cv_lambda()]), a `trajchain_cv` object returned by [cv_lambda()], or a
 #'   non-negative number. Ignored by the chain estimator.
 #' @param threshold The constant in \eqn{c^* = \mathrm{threshold} \times n h},
 #'   where \eqn{h} is the ratio bandwidth on the unit time scale,
 #'   \eqn{h/(\tau_1 - \tau_0)}: ratio estimates based on fewer than \eqn{c^*}
-#'   observations receive zero weight in the penalized estimator. The paper
-#'   uses 0.6.
-#' @param constraint How the penalized problem is normalized: `"anchor"`
-#'   (default; the solution used for the results in the paper) or `"integral"`
-#'   (quadratic program with the integral and non-negativity constraints).
+#'   observations receive zero weight in the penalized estimator.
 #' @param n_grid Number of equally spaced ages in \eqn{[\tau_0, \tau_1]} at which
 #'   the curves are evaluated (default 801).
 #' @param keep_data Keep a copy of the data in the fitted object. Required by
@@ -189,8 +198,10 @@
 #'     \item{`mu0`}{\eqn{\hat\mu_{Z^0}(\tau_0)} for both estimators;}
 #'     \item{`shape_fun`}{a function returning \eqn{\hat f(t)} for
 #'       \eqn{t \in [\tau_0, \tau_1]} (`NA` outside);}
-#'     \item{`bandwidth`, `lambda`, `threshold`, `method`, `mu_method`,
-#'       `constraint`, `kernel`}{the settings used;}
+#'     \item{`bandwidth`, `bandwidth_constant`}{the bandwidths \eqn{h} (`ratio`)
+#'       and \eqn{h'} (`mean`), and \eqn{\kappa} (`NA` for a fixed \eqn{h});}
+#'     \item{`lambda`, `threshold`, `method`, `mu_method`, `kernel`}{the
+#'       settings used;}
 #'     \item{`design`}{a summary of the design (interval, grid, visit gaps,
 #'       numbers of subjects and measurements);}
 #'     \item{`cv`}{the cross-validation objects, when `"cv"` was requested;}
@@ -201,11 +212,11 @@
 #' @template ref
 #' @seealso [trajchain_boot()] for bootstrap standard errors and confidence
 #'   bands, [cv_bandwidth()] and [cv_lambda()] for tuning, [plot.trajchain()]
-#'   and [plot_trajectories()] for graphics, [simulate_cohort()] for data from
-#'   the simulation designs of the paper.
+#'   and [plot_trajectories()] for graphics, [simulate_cohort()] to
+#'   simulate data.
 #'
 #' @examples
-#' # Equally spaced visits (Section 3): simulated data from the paper's design
+#' # Equally spaced visits (Section 3)
 #' sim <- simulate_cohort(n = 1000, shape = "monotone", seed = 2026)
 #' fit <- trajchain(sim$Y, sim$entry_age, sim$visit_gaps, tau0 = 0, tau1 = 1,
 #'                  mu_method = "pooled")
@@ -230,14 +241,12 @@ trajchain <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
                       grid_step = NULL,
                       method = c("auto", "chain", "penalized"),
                       mu_method = c("baseline", "pooled"),
-                      bandwidth = "rot", bandwidth_mu = "rot",
+                      bandwidth = "rot", kappa = NULL, bandwidth_mu = "rot",
                       lambda = "cv", threshold = 0.6,
-                      constraint = c("anchor", "integral"),
                       kernel = "epanechnikov", n_grid = 801, keep_data = TRUE) {
   cl <- match.call()
   method <- match.arg(method)
   mu_method <- match.arg(mu_method)
-  constraint <- match.arg(constraint)
   .check_flag(keep_data, "keep_data")
   n_grid <- .check_count(n_grid, "n_grid", min = 2L)
   kern <- kernel_function(kernel)
@@ -253,7 +262,7 @@ trajchain <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
       .format_num(design$grid_step), paste(design$gap_units, collapse = ", "))
   }
 
-  bw <- .resolve_ratio_bandwidth(bandwidth, design, kern)
+  bw <- .resolve_ratio_bandwidth(bandwidth, design, kern, kappa = kappa)
   h_mu <- .resolve_mean_bandwidth(bandwidth_mu, design)
 
   lam <- NA_real_
@@ -273,8 +282,8 @@ trajchain <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
       cv_lam <- lambda
     } else if (is.character(lambda)) {
       match.arg(lambda, "cv")
-      cv_lam <- .cv_lambda_core(design, h = bw$h, threshold = threshold,
-                                constraint = constraint, kern = kern)
+      cv_lam <- .cv_lambda_core(design, h = bw$h, constant = bw$constant,
+                                threshold = threshold, kern = kern)
       lam <- cv_lam$lambda
     } else {
       lam <- .check_number(lambda, "lambda", nonnegative = TRUE)
@@ -287,7 +296,7 @@ trajchain <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
                    tau1 = design$tau1, grid_step = design$grid_step, m = design$m,
                    method = method, h = bw$h, h_mu = h_mu, lambda = lam,
                    threshold = if (method == "penalized") threshold else NA_real_,
-                   constraint = constraint, kern = kern, n_grid = n_grid)
+                   kern = kern, n_grid = n_grid)
   core <- .fit_core(design, settings)
   .warn_anchor(core, design, mu_method, h_mu)
 
@@ -314,7 +323,6 @@ trajchain <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
     bandwidth_constant = bw$constant,
     lambda = lam,
     threshold = settings$threshold,
-    constraint = if (method == "penalized") constraint else NA_character_,
     kernel = .kernel_label(kernel),
     design = list(tau0 = design$tau0, tau1 = design$tau1, m = design$m,
                   grid_step = design$grid_step, visit_gaps = design$visit_gaps,
@@ -337,7 +345,7 @@ trajchain <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
     sh <- .shape_chain(design, h_u, settings$kern)
   } else {
     sys <- .penalized_system(design, h_u, settings$threshold, settings$kern)
-    sh <- .penalized_solve(sys, design$m, settings$lambda, settings$constraint)
+    sh <- .penalized_solve(sys, design$m, settings$lambda)
     sh$table <- sys$table
   }
   mc <- .mean_curves(design, sh$phi, settings$h_mu / design$tau, settings$kern,
@@ -426,38 +434,36 @@ trajchain <- function(Y, entry_age, visit_gaps, tau0, tau1 = NULL, m = NULL,
   D
 }
 
-# Solve the penalized problem for one lambda. Returns phi on the unit scale
-# (mean one over the grid). With constraint = "anchor", g' H g is minimized
-# subject to g_1 = 1 (closed form g = H^{-1} e_1 / (H^{-1})_{11}, computed from
-# the reduced system so that lambda = 0 is allowed whenever the ratios link all
-# grid points) and g is then rescaled to integrate to one.
-.penalized_solve <- function(sys, m, lambda, constraint = "anchor") {
+# Solve the penalized problem of Section 5 for one lambda, on the unit scale:
+#   minimize g' H g   subject to   sum(g) = m,  g >= 0,
+# with H = A'A + lambda * m^3 * D'D. The problem is first solved with the equality
+# constraint only (a linear system). Because the problem is convex, that solution
+# is optimal for the full problem whenever it is non-negative; otherwise
+# g >= 0 is imposed by a quadratic program.
+.penalized_solve <- function(sys, m, lambda) {
   D <- .second_difference(m)
   H <- crossprod(sys$Amat) + (lambda * (m^3)) * crossprod(D)
-  if (constraint == "anchor") {
-    rest <- tryCatch(solve(H[-1L, -1L, drop = FALSE], -H[-1L, 1L]),
-                     error = function(e) NULL)
-    x <- c(1, rest)
-    if (is.null(rest) || any(!is.finite(x)) || sum(x) == 0) {
-      .stopf(paste0(
-        "The penalized problem is singular: the estimable ratios do not link all ",
-        "grid points. Use a positive `lambda` or a larger `bandwidth`."))
-    }
-    phi <- as.numeric(m * x / sum(x))
-  } else {
-    scale <- mean(diag(H))
+  H <- H / mean(diag(H))   # numerical scaling only; the minimizer is unchanged
+  K <- rbind(cbind(H, 1), c(rep(1, m), 0))
+  x <- tryCatch(solve(K, c(rep(0, m), m))[seq_len(m)], error = function(e) NULL)
+  if (is.null(x) || any(!is.finite(x))) {
+    .stopf(paste0(
+      "The penalized problem is singular: the estimable ratios do not link all ",
+      "grid points. Use a positive `lambda` or a larger `bandwidth`."))
+  }
+  if (any(x < 0)) {
     sol <- tryCatch(
-      quadprog::solve.QP(Dmat = 2 * H / scale, dvec = rep(0, m),
+      quadprog::solve.QP(Dmat = 2 * H, dvec = rep(0, m),
                          Amat = cbind(rep(1, m), diag(m)), bvec = c(m, rep(0, m)),
                          meq = 1L),
       error = function(e) NULL)
-    if (is.null(sol)) {
-      .stopf("The quadratic program could not be solved; use a positive `lambda` or a larger `bandwidth`.")
+    if (is.null(sol) || any(!is.finite(sol$solution))) {
+      .stopf("The quadratic program could not be solved; use a larger `lambda` or `bandwidth`.")
     }
-    phi <- pmax(sol$solution, 0)
-    phi <- m * phi / sum(phi)
+    x <- pmax(sol$solution, 0)
+    x <- m * x / sum(x)
   }
-  list(phi = phi)
+  list(phi = as.numeric(x))
 }
 
 # Linear interpolation on [0, 1] with linear extrapolation of the end segments.

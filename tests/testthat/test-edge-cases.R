@@ -3,8 +3,6 @@ sim3 <- simulate_cohort(n = 400, visit_gaps = "unequal", seed = 501)
 test_that("ill-posed penalized problems give informative errors", {
   expect_error(trajchain(sim3$Y, sim3$entry_age, sim3$visit_gaps, 0, 1, lambda = 0),
                "singular")
-  expect_error(trajchain(sim3$Y, sim3$entry_age, sim3$visit_gaps, 0, 1, lambda = 0,
-                         constraint = "integral"), "could not be solved")
   expect_error(trajchain(sim3$Y, sim3$entry_age, sim3$visit_gaps, 0, 1, lambda = 1e-4,
                          threshold = 1e6), "decrease `threshold`")
   expect_error(trajchain(sim3$Y, sim3$entry_age, sim3$visit_gaps, 0, 1, lambda = -1),
